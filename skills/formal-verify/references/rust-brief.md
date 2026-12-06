@@ -148,8 +148,8 @@ temporary copy of the crate's workspace and local dependencies from the original
 crate directory, so Cargo keeps its configuration and relative paths. Each selected harness must first pass on
 the unmutated source; a compiler error or inconclusive check never counts as
 detection. Every harness declared in the adjacent Rust file needs a mutation.
-For each comparison of a length, index or count in the code a harness calls, add
-a mutation that moves it by one, such as `>=` to `>`.
+For each comparison of a length, index or count in the crate code a harness
+calls, add a mutation that moves it by one, such as `>=` to `>`.
 An explicit property failure or a lost cover witness can detect a mutation;
 missing covers and unreachable assertions alone are inconclusive.
 An explicit `detects` may also name a harness in another file; unrelated

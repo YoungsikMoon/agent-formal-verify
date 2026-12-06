@@ -78,20 +78,31 @@ A stub removes the loops, not the size of what they work on. The `RandomState` s
 
 ## Keep the end of the input
 
-A fixed buffer of full length lets a harness finish, but no read may then end exactly at the end of the input, and an off-by-one in the bounds check goes unseen. Take a prefix of symbolic length instead, and cover the read that ends at the boundary. With Kani 0.68.0 this harness passes on `read_u16`, whose check is `pos + 2 > buf.len()`, and fails when that `>` becomes `>=`:
+When the input decides where each read ends, as in a decoder that reads fields in order, a fixed buffer of full length lets a harness finish, but no read ends exactly at the end of the input, and an off-by-one in the bounds check goes unseen. Take a prefix of symbolic length instead, and cover the read that ends at the boundary.
 
 ```rust
+pub fn read_u16(buf: &[u8], pos: usize) -> Result<u16, ()> {
+    if pos + 2 > buf.len() {
+        return Err(());
+    }
+    Ok(u16::from_le_bytes([buf[pos], buf[pos + 1]]))
+}
+
+pub fn decode_pair(buf: &[u8]) -> Result<(u16, u16), ()> {
+    Ok((read_u16(buf, 0)?, read_u16(buf, 2)?))
+}
+
+const BYTES: [u8; 6] = [1, 2, 3, 4, 5, 6];
+
 #[kani::proof]
 #[kani::unwind(2)]
-fn read_stops_at_end() {
-    const BYTES: [u8; 6] = [1, 2, 3, 4, 5, 6];
+fn pair_stops_at_end() {
     let len: usize = kani::any();
     kani::assume(len <= BYTES.len());
-    let input = &BYTES[..len];
-    let pos: usize = kani::any();
-    kani::assume(pos <= len);
-    let result = read_u16(input, pos);
-    kani::cover!(pos + 2 == len && result.is_ok());
-    assert_eq!(result.is_ok(), pos + 2 <= len);
+    let result = decode_pair(&BYTES[..len]);
+    kani::cover!(len == 4 && result.is_ok());
+    assert_eq!(result.is_ok(), len >= 4);
 }
 ```
+
+With Kani 0.68.0 this harness passes, and fails when the check `pos + 2 > buf.len()` becomes `>=`. A harness that calls `decode_pair(&BYTES)` on the whole buffer passes on both.
