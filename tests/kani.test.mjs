@@ -112,7 +112,10 @@ test("a second Ctrl-C while Kani's readiness check is stopped still stops the pr
   }
 });
 
-// The recursion fixture is the unwind one with Kani's recursion check, as a stub that calls itself fails it.
+// The recursion fixture is the unwind one with only Kani's recursion check, as a stub that calls itself fails it.
+// No bound ends that recursion, so the reason names the stub rather than a low bound.
+const recursionReason = "recursion did not end within the bound, as when a stub calls the function it replaces: "
+  + "recursion Failure: recursion unwinding assertion";
 for (const outcome of ["success", "failure", "unwind", "recursion", "unsat", "unreachable"]) {
   test(`Kani ${outcome} has the expected wrapper verdict`, () => {
     const { dir, name } = kaniFixture(outcome);
@@ -121,7 +124,7 @@ for (const outcome of ["success", "failure", "unwind", "recursion", "unsat", "un
     includes(result.stdout, `${outcome === "success" ? "PASS" : "FAIL"} ${name} unwind=3 checks=`);
     includes(result.stdout, `SUMMARY ${outcome === "success" ? 1 : 0} of 1 harnesses passed`);
     if (outcome === "unwind") includes(result.stdout, "bound too low: unwind Failure");
-    if (outcome === "recursion") includes(result.stdout, "bound too low: recursion Failure: recursion unwinding assertion");
+    if (outcome === "recursion") includes(result.stdout, recursionReason);
     if (outcome !== "success") includes(result.stdout, "src/lib.rs:");
   });
 
@@ -717,7 +720,7 @@ function unwoundVerdict(outcome, log) {
   return result.stdout.split("\n").find((line) => line.startsWith(`FAIL ${name}`));
 }
 
-for (const outcome of ["timeout", "unwind", "recursion", "undetermined"]) {
+for (const outcome of ["timeout", "unwind", "undetermined"]) {
   test(`Kani names the most unwound functions of a harness that ends with ${outcome}`, () => {
     const verdict = unwoundVerdict(outcome, join(logs, "kani-unwinding.log"));
     includes(verdict, unwound);
@@ -726,6 +729,11 @@ for (const outcome of ["timeout", "unwind", "recursion", "undetermined"]) {
     (outcome === "undetermined" ? includes : excludes)(verdict, stubRemedy);
   });
 }
+
+// CBMC's recursion lines carry no file, and the loops it does list are not what recursed (#469).
+test("Kani names no unwound loop for a failed recursion check", () => {
+  excludes(unwoundVerdict("recursion", join(logs, "kani-unwinding.log")), "most unwound");
+});
 
 test("Kani names a crate loop on top without the stub remedy", () => {
   const log = join(fixture(), "crate.log");
@@ -759,7 +767,7 @@ for (const outcome of ["unwind", "recursion"]) {
     const result = runKani(dir, "mutate.py", [mutations]);
     assert.equal(result.status, 1, result.stdout + result.stderr);
     includes(result.stdout, "did not reach a verdict");
-    includes(result.stdout, "bound too low");
+    includes(result.stdout, outcome === "unwind" ? "bound too low" : recursionReason);
     excludes(result.stdout, "DETECTED");
   });
 }
