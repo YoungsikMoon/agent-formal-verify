@@ -17,7 +17,7 @@ CBMC builds every loop that a call can reach into the formula, even on a branch 
 
 A stub of a standard-library function is an accepted assumption. Name it in the harness header with the property it leaves to the standard library, for example "assumes `String::from_utf8` accepts these bytes; UTF-8 validation is left to the standard library". Keep one harness that calls the real function on a short concrete input, so the branch the stub removes is still checked.
 
-A stub never calls the function it replaces. Kani replaces that call too, so the stub calls itself until the unwind bound, and every check ends Undetermined.
+A stub never calls the function it replaces. Kani replaces that call too, so the stub calls itself until the unwind bound, the harness fails a `recursion` check, and the other checks end Undetermined.
 
 Each of these stubs passed with Kani 0.68.0. `-Z stubbing` is already on in the checker.
 
