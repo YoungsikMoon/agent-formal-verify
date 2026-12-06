@@ -79,3 +79,34 @@ The `RandomState` stub fixes one seed, so anything that depends on the seed, suc
 The UTF-8 and `RandomState` stubs use `unsafe`. Safe code cannot build a `RandomState` with fixed keys, and builds a `FromUtf8Error` only by calling the function the stub replaces. In a crate that forbids `unsafe`, forbid it outside Kani only, with `#![cfg_attr(not(kani), forbid(unsafe_code))]`, so the stubs compile in the harness module. The `memchr` stub is a plain loop and needs no `unsafe`.
 
 A stub removes the loops, not the size of what they work on. The `RandomState` stub let a `HashMap` harness with one symbolic key pass, and one with two symbolic keys still did not finish within 180 s. Give the length or the count a concrete value, or a small symbolic range, when a stub is not enough.
+
+## Keep the end of the input
+
+When the input decides where each read ends, as in a decoder that reads fields in order, a fixed buffer of full length lets a harness finish, but no read ends exactly at the end of the input, and an off-by-one in the bounds check goes unseen. Take a prefix of symbolic length instead, and cover the read that ends at the boundary.
+
+```rust
+pub fn read_u16(buf: &[u8], pos: usize) -> Result<u16, ()> {
+    if pos + 2 > buf.len() {
+        return Err(());
+    }
+    Ok(u16::from_le_bytes([buf[pos], buf[pos + 1]]))
+}
+
+pub fn decode_pair(buf: &[u8]) -> Result<(u16, u16), ()> {
+    Ok((read_u16(buf, 0)?, read_u16(buf, 2)?))
+}
+
+const BYTES: [u8; 6] = [1, 2, 3, 4, 5, 6];
+
+#[kani::proof]
+#[kani::unwind(2)]
+fn pair_stops_at_end() {
+    let len: usize = kani::any();
+    kani::assume(len <= BYTES.len());
+    let result = decode_pair(&BYTES[..len]);
+    kani::cover!(len == 4 && result.is_ok());
+    assert_eq!(result.is_ok(), len >= 4);
+}
+```
+
+With Kani 0.68.0 this harness passes, and fails when the check `pos + 2 > buf.len()` becomes `>=`. A harness that calls `decode_pair(&BYTES)` on the whole buffer passes on both.
