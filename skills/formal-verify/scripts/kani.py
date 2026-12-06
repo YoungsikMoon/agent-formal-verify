@@ -333,9 +333,9 @@ def harness_result(report, kani, name, returncode):
     if any(detail.get("harness_id") == name and detail.get("exit_status") == "timeout"
            for detail in report.get("error_details", [])):
         raise Timeout(f"the solver did not finish within the {kani.limit} harness limit; "
-                         "stub the standard-library function the formula comes from or give the length a "
-                         "concrete value, and raise KANI_HARNESS_TIMEOUT only when the harness is already "
-                         "as small as its property allows")
+                      "stub the standard-library function the formula comes from or give the length a "
+                      "concrete value, and raise KANI_HARNESS_TIMEOUT only when the harness is already "
+                      "as small as its property allows")
     verification = report["verification_results"]
     summary, results = verification["summary"], verification["results"]
     if summary["status"] != "completed" or summary["executed"] != 1 or summary["total_harnesses"] != 1:
