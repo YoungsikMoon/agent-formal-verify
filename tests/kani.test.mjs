@@ -112,14 +112,16 @@ test("a second Ctrl-C while Kani's readiness check is stopped still stops the pr
   }
 });
 
-for (const outcome of ["success", "failure", "unwind", "unsat", "unreachable"]) {
+// The recursion fixture is the unwind one with Kani's recursion check, as a stub that calls itself fails it.
+for (const outcome of ["success", "failure", "unwind", "recursion", "unsat", "unreachable"]) {
   test(`Kani ${outcome} has the expected wrapper verdict`, () => {
     const { dir, name } = kaniFixture(outcome);
     const result = runKani(dir, "kani-check.sh", [dir]);
     assert.equal(result.status, outcome === "success" ? 0 : 1, result.stdout + result.stderr);
     includes(result.stdout, `${outcome === "success" ? "PASS" : "FAIL"} ${name} unwind=3 checks=`);
     includes(result.stdout, `SUMMARY ${outcome === "success" ? 1 : 0} of 1 harnesses passed`);
-    if (outcome === "unwind") includes(result.stdout, "bound too low");
+    if (outcome === "unwind") includes(result.stdout, "bound too low: unwind Failure");
+    if (outcome === "recursion") includes(result.stdout, "bound too low: recursion Failure: recursion unwinding assertion");
     if (outcome !== "success") includes(result.stdout, "src/lib.rs:");
   });
 
@@ -697,7 +699,7 @@ test("Kani reports a harness that reaches its timeout with the limit in effect",
 const unwound = "most unwound: core::str::validations::run_utf8_validation (6 iterations, standard library), "
   + "hashbrown::raw::RawTableInner::find_inner (3 iterations, dependency), sum_to (2 iterations, crate code)";
 
-for (const outcome of ["timeout", "unwind", "undetermined"]) {
+for (const outcome of ["timeout", "unwind", "recursion", "undetermined"]) {
   test(`Kani names the most unwound functions of a harness that ends with ${outcome}`, () => {
     const { dir, name, report } = kaniFixture(outcome === "undetermined" ? "unwind" : outcome, { log: join(logs, "kani-unwinding.log") });
     if (outcome === "undetermined") {
@@ -729,15 +731,17 @@ test("a Rust mutation that reaches the harness timeout never counts as detected"
   excludes(result.stdout, "DETECTED");
 });
 
-test("an insufficient Rust unwind bound never counts as a detected mutation", () => {
-  const { dir, name } = kaniFixture("unwind");
-  const mutations = rustMutation(dir, name, "loop");
-  const result = runKani(dir, "mutate.py", [mutations]);
-  assert.equal(result.status, 1, result.stdout + result.stderr);
-  includes(result.stdout, "did not reach a verdict");
-  includes(result.stdout, "bound too low");
-  excludes(result.stdout, "DETECTED");
-});
+for (const outcome of ["unwind", "recursion"]) {
+  test(`an insufficient Rust ${outcome} bound never counts as a detected mutation`, () => {
+    const { dir, name } = kaniFixture(outcome);
+    const mutations = rustMutation(dir, name, "loop");
+    const result = runKani(dir, "mutate.py", [mutations]);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    includes(result.stdout, "did not reach a verdict");
+    includes(result.stdout, "bound too low");
+    excludes(result.stdout, "DETECTED");
+  });
+}
 
 for (const incomplete of [
   { category: "unwind", status: "Failure" },

@@ -29,9 +29,11 @@ import storage
 
 STATUSES = {"Success", "Failure", "Unreachable", "Undetermined", "Satisfied", "Unsatisfiable"}
 # Statuses that pass and statuses that refute the property, by check category; any other is inconclusive.
+# A failed unwinding check, for a loop or a recursion, means the bound is too low, not that the property fails.
+BOUNDS = {"unwind", "recursion"}
 OUTCOMES = {
     "cover": ({"Satisfied"}, {"Unsatisfiable", "Unreachable"}),
-    "unwind": ({"Success", "Unreachable"}, set()),
+    **{bound: ({"Success", "Unreachable"}, set()) for bound in BOUNDS},
 }
 PROPERTY_OUTCOMES = ({"Success", "Unreachable"}, {"Failure"})
 # CBMC prints one such line for each loop iteration it unrolls into the formula.
@@ -363,7 +365,7 @@ def classify(check):
 
 def describe(check):
     location = check["location"]
-    reason = "bound too low: " if check["category"] == "unwind" else ""
+    reason = "bound too low: " if check["category"] in BOUNDS else ""
     return (f"{reason}{check['category']} {check['status']}: {check['description']} at "
             f"{location['file']}:{location['line']}:{location['column']}")
 
@@ -439,7 +441,7 @@ def verify(crate, work, kani, name, bound, *, cwd=None, playback=False):
         # to solve leaves. An unwinding failure already says the bound is too low, and a stub there can remove the
         # loop under test, so only the Undetermined case adds the stub remedy.
         undetermined = bool(unsettled) and all(check["status"] == "Undetermined" for check in unsettled)
-        if undetermined or any(check["category"] == "unwind" for check in unsettled):
+        if undetermined or any(check["category"] in BOUNDS for check in unsettled):
             failures[:0] = filter(None, [most_unwound(output, remedy=undetermined)])
     except (KeyError, TypeError, AttributeError, CheckError) as error:
         failures = [f"verification did not complete: {error}"]
