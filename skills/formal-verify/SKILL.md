@@ -15,7 +15,7 @@ Choose tools according to the target:
 | Overflow, out-of-bounds access, panics and broken invariants in a Rust function with bounded loops | Kani | Kani checks the real code for every input within the stated bounds |
 | Arithmetic or sequential transitions that break bounds, invariants or encoder round trips, or reach states the code assumes impossible | Lean 4 | Evaluate bounded instances, then prove the property for every size |
 
-Use TLA+ for interprocess behavior in any language. Prefer Kani for a bounded sequential Rust function. Use Lean for sequential properties in other languages or proofs for every size.
+Use TLA+ for interprocess behavior in any language. Prefer Kani for a bounded sequential Rust function. Use Lean for sequential properties in other languages or proofs for every size. Code in another language needs Lean only when it has such a property.
 
 A protocol that depends on arithmetic such as `slot = item mod window` needs both tools. Use TLA+ for the interleavings with the arithmetic as a constant, and Lean for the arithmetic.
 
@@ -37,9 +37,9 @@ Then search for new targets in code no model covers, unless the user asked only 
 Search with `rg` for `pthread_cond`, `pthread_mutex`, `atomic_`, `std::condition_variable`, `sync.Cond`, `chan`, `select`, `asyncio.Condition`, `Semaphore`, `atexit` and `setjmp`. Also search for protocol state names such as `ready`, `stop`, `done`, `finished`, `pending`, `inflight`, `head`, `tail` and `exiting`. For protocols between processes, run the [identifier searches](references/helpers.md#find-process-protocols) for acknowledgements, leases, retries and related operations. Classify each hit:
 
 - Model hand-written protocols, including hand-overs, bounded pipelines, queues with ordered output, shutdown, cleanup, retry and lease loops.
-- Leave data-parallel loops over disjoint indices to ThreadSanitizer or the language's race detector, and say so in the reply.
+- Leave data-parallel loops over disjoint indices to ThreadSanitizer or the language's race detector, and say so in the reply. Their index arithmetic is not a separate target.
 - For library-owned channels or executors, model the calling code.
-- Use Lean for arithmetic the protocol or output depends on. Examples include slot and splice indices, window bounds, sizes computed and checked differently, and encoder round trips. Search for `%`, `- 1`, `+ 1`, `>>`, `overlap`, `splice` and `offset` near the protocol's data.
+- Use Lean for arithmetic the protocol or output depends on, not for a bound the caller only assumes. Examples include slot and splice indices, window bounds, sizes computed and checked differently, and encoder round trips. Search for `%`, `- 1`, `+ 1`, `>>`, `overlap`, `splice` and `offset` near the protocol's data.
 
 For Rust functions, also search for `unsafe`, `as u32`, `as usize`, `checked_`, `wrapping_`, `unwrap(`, slicing and `%`. Record each function's input ranges, loop bounds and assumptions for a Kani target.
 
