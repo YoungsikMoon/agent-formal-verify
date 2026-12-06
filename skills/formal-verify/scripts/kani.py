@@ -29,9 +29,15 @@ import storage
 
 STATUSES = {"Success", "Failure", "Unreachable", "Undetermined", "Satisfied", "Unsatisfiable"}
 # Statuses that pass and statuses that refute the property, by check category; any other is inconclusive.
+# A failed unwinding check, for a loop or a recursion, means Kani stopped unrolling, not that the property fails.
+# Each category gives the reason its verdict names: a recursion can have no bound at all.
+BOUNDS = {
+    "unwind": "bound too low",
+    "recursion": "recursion did not end within the bound, as when a stub calls the function it replaces",
+}
 OUTCOMES = {
     "cover": ({"Satisfied"}, {"Unsatisfiable", "Unreachable"}),
-    "unwind": ({"Success", "Unreachable"}, set()),
+    **{bound: ({"Success", "Unreachable"}, set()) for bound in BOUNDS},
 }
 PROPERTY_OUTCOMES = ({"Success", "Unreachable"}, {"Failure"})
 # CBMC prints one such line for each loop iteration it unrolls into the formula. A loop in its own builtin library,
@@ -367,7 +373,7 @@ def classify(check):
 
 def describe(check):
     location = check["location"]
-    reason = "bound too low: " if check["category"] == "unwind" else ""
+    reason = f"{BOUNDS[check['category']]}: " if check["category"] in BOUNDS else ""
     return (f"{reason}{check['category']} {check['status']}: {check['description']} at "
             f"{location['file']}:{location['line']}:{location['column']}")
 
