@@ -696,27 +696,43 @@ test("Kani reports a harness that reaches its timeout with the limit in effect",
   }
 });
 
-// The recorded log holds real `Unwinding loop` lines: 6 from core's UTF-8 validation, 3 from the hashbrown crate
-// that the standard library vendors, 2 from a crate loop and 1 from memchr.
+// The recorded log holds real `Unwinding loop` lines: 6 from core's UTF-8 validation, 4 from CBMC's memcmp, which
+// has no column, 3 from the hashbrown crate that the standard library vendors, 2 from a crate loop and 1 from memchr,
+// and one `Not unwinding loop` line, which is not an unrolled iteration.
 const unwound = "most unwound: core::str::validations::run_utf8_validation (6 iterations, standard library), "
-  + "hashbrown::raw::RawTableInner::find_inner (3 iterations, dependency), sum_to (2 iterations, crate code)";
+  + "memcmp (4 iterations, CBMC library), hashbrown::raw::RawTableInner::find_inner (3 iterations, dependency)";
+const stubRemedy = "; stub the first or its public caller, or give its input a concrete length";
+
+function unwoundVerdict(outcome, log) {
+  const { dir, name, report } = kaniFixture(outcome === "undetermined" ? "unwind" : outcome, { log });
+  if (outcome === "undetermined") {
+    const result = report.verification_results.results[0];
+    result.checks = result.checks.filter((check) => check.category !== "unwind");
+    writeJson(join(dir, "report.json"), report);
+  }
+  const result = runKani(dir, "kani-check.sh", [dir]);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  return result.stdout.split("\n").find((line) => line.startsWith(`FAIL ${name}`));
+}
 
 for (const outcome of ["timeout", "unwind", "undetermined"]) {
   test(`Kani names the most unwound functions of a harness that ends with ${outcome}`, () => {
-    const { dir, name, report } = kaniFixture(outcome === "undetermined" ? "unwind" : outcome, { log: join(logs, "kani-unwinding.log") });
-    if (outcome === "undetermined") {
-      const result = report.verification_results.results[0];
-      result.checks = result.checks.filter((check) => check.category !== "unwind");
-      writeJson(join(dir, "report.json"), report);
-    }
-    const result = runKani(dir, "kani-check.sh", [dir]);
-    assert.equal(result.status, 1, result.stdout + result.stderr);
-    const verdict = result.stdout.split("\n").find((line) => line.startsWith(`FAIL ${name}`));
+    const verdict = unwoundVerdict(outcome, join(logs, "kani-unwinding.log"));
     includes(verdict, unwound);
+    excludes(verdict, "sum_to (");
     // The timeout message already names the stub, and an unwinding failure may need only a larger bound.
-    (outcome === "undetermined" ? includes : excludes)(verdict, "; stub the first or give its input a concrete length");
+    (outcome === "undetermined" ? includes : excludes)(verdict, stubRemedy);
   });
 }
+
+test("Kani names a crate loop on top without the stub remedy", () => {
+  const log = join(fixture(), "crate.log");
+  writeFileSync(log, readFileSync(join(logs, "kani-unwinding.log"), "utf8").split("\n")
+    .filter((line) => line.includes("function sum_to ")).join("\n") + "\n");
+  const verdict = unwoundVerdict("undetermined", log);
+  includes(verdict, "most unwound: sum_to (2 iterations, crate code)");
+  excludes(verdict, stubRemedy);
+});
 
 for (const [outcome, log] of [["failure", "kani-unwinding.log"], ["timeout", null]]) {
   test(`Kani names no unwound function for ${outcome}${log ? "" : " without loop lines"}`, () => {

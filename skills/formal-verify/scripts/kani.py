@@ -34,9 +34,10 @@ OUTCOMES = {
     "unwind": ({"Success", "Unreachable"}, set()),
 }
 PROPERTY_OUTCOMES = ({"Success", "Unreachable"}, {"Failure"})
-# CBMC prints one such line for each loop iteration it unrolls into the formula.
-UNWINDING = re.compile(r"^Unwinding loop \S+ iteration \d+ file (\S+) line \d+ column \d+ function (.+) thread \d+$",
-                       re.MULTILINE)
+# CBMC prints one such line for each loop iteration it unrolls into the formula. A loop in its own builtin library,
+# such as memcmp, has no column.
+UNWINDING = re.compile(r"^Unwinding loop \S+ iteration \d+ file (\S+) line \d+(?: column \d+)? function (.+) "
+                       r"thread \d+$", re.MULTILINE)
 # CBMC names a standard-library file by its path in the Rust toolchain's source tree.
 STANDARD_LIBRARY = "/rustlib/src/rust/library/"
 
@@ -44,11 +45,14 @@ STANDARD_LIBRARY = "/rustlib/src/rust/library/"
 def origin(file):
     """Say where the code at a CBMC file path comes from.
 
-    Kani 0.68.0 names the checked crate's files by relative paths, and the standard library and the crates.io
-    dependencies it was built with, such as hashbrown, by absolute ones.
+    Kani 0.68.0 names the checked crate's files by relative paths, the standard library and the crates.io
+    dependencies it was built with, such as hashbrown, by absolute ones, and CBMC's own models of C functions,
+    such as memcmp, as `<builtin-library-memcmp>`.
     """
     if STANDARD_LIBRARY in file:
         return "standard library"
+    if file.startswith("<builtin-library-"):
+        return "CBMC library"
     return "dependency" if file.startswith("/") else "crate code"
 
 
@@ -384,7 +388,8 @@ def most_unwound(output, remedy):
     named = ", ".join(f"{function} ({count} iteration{'' if count == 1 else 's'}, {origins[function]})"
                       for function, count in top)
     if remedy and origins[top[0][0]] != "crate code":
-        named += "; stub the first or give its input a concrete length before raising the unwind bound"
+        named += ("; stub the first or its public caller, or give its input a concrete length before raising the "
+                  "unwind bound")
     return f"most unwound: {named}"
 
 
