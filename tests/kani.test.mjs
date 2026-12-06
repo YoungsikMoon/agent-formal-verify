@@ -677,14 +677,18 @@ test("Rust mutations and Kani setup report an unusable KANI_HARNESS_TIMEOUT as u
   excludes(calls(dir), "--export-json");
 });
 
+// Structural fixes come before a longer limit: raising the limit alone repeated timeouts in agent runs (#457).
+const timeoutRemedy = "harness limit; stub the standard-library function the formula comes from, or give the length "
+  + "a concrete value or a small symbolic range, and raise KANI_HARNESS_TIMEOUT only when the harness is already as "
+  + "small as its property allows";
+
 test("Kani reports a harness that reaches its timeout with the limit in effect", () => {
   const { dir, name } = kaniFixture("timeout");
   const result = runKani(dir, "kani-check.sh", [dir]);
   assert.equal(result.status, 1, result.stdout + result.stderr);
   includes(result.stdout, `FAIL ${name}`);
   includes(result.stdout, "within the 5m harness limit");
-  // Structural fixes come before a longer limit: raising the limit alone repeated timeouts in agent runs (#457).
-  includes(result.stdout, "harness limit; stub the standard-library function the formula comes from or give the length a concrete value, and raise KANI_HARNESS_TIMEOUT only when the harness is already as small as its property allows");
+  includes(result.stdout, timeoutRemedy);
   excludes(result.stdout, "KANI_HARNESS_TIMEOUT=");
   excludes(result.stdout, "no property checks");
   for (const value of ["90s", "90", "+090"]) {
@@ -697,6 +701,7 @@ test("a Rust mutation that reaches the harness timeout never counts as detected"
   const result = runKani(dir, "mutate.py", [rustMutation(dir, name)]);
   assert.equal(result.status, 1, result.stdout + result.stderr);
   includes(result.stdout, "within the 5m harness limit");
+  includes(result.stdout, timeoutRemedy);
   excludes(result.stdout, "DETECTED");
 });
 
