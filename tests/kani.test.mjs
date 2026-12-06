@@ -692,9 +692,10 @@ test("Kani reports a harness that reaches its timeout with the limit in effect",
   }
 });
 
-// The recorded log holds real `Unwinding loop` lines: 6 from core's UTF-8 validation, 2 from a crate loop, 1 from memchr.
+// The recorded log holds real `Unwinding loop` lines: 6 from core's UTF-8 validation, 3 from the hashbrown crate
+// that the standard library vendors, 2 from a crate loop and 1 from memchr.
 const unwound = "most unwound: core::str::validations::run_utf8_validation (6 iterations, standard library), "
-  + "sum_to (2 iterations, crate code), core::slice::memchr::memchr_naive (1 iteration, standard library)";
+  + "hashbrown::raw::RawTableInner::find_inner (3 iterations, dependency), sum_to (2 iterations, crate code)";
 
 for (const outcome of ["timeout", "unwind", "undetermined"]) {
   test(`Kani names the most unwound functions of a harness that ends with ${outcome}`, () => {

@@ -41,6 +41,17 @@ UNWINDING = re.compile(r"^Unwinding loop \S+ iteration \d+ file (\S+) line \d+ c
 STANDARD_LIBRARY = "/rustlib/src/rust/library/"
 
 
+def origin(file):
+    """Say where the code at a CBMC file path comes from.
+
+    Kani 0.68.0 names the checked crate's files by relative paths, and the standard library and the crates.io
+    dependencies it was built with, such as hashbrown, by absolute ones.
+    """
+    if STANDARD_LIBRARY in file:
+        return "standard library"
+    return "dependency" if file.startswith("/") else "crate code"
+
+
 class CheckError(Exception):
     pass
 
@@ -361,18 +372,18 @@ def most_unwound(output, remedy):
     """Name the three functions whose loops CBMC unrolled most in output, or None when it unrolled none.
 
     The formula grows with each unrolled iteration, so these name the code a stub or a concrete length removes.
-    With remedy, a standard-library function at the top adds that remedy.
+    With remedy, a function outside the crate at the top adds that remedy.
     """
-    iterations, library = Counter(), {}
+    iterations, origins = Counter(), {}
     for file, function in UNWINDING.findall(output):
         iterations[function] += 1
-        library[function] = STANDARD_LIBRARY in file
+        origins[function] = origin(file)
     if not iterations:
         return None
     top = iterations.most_common(3)
-    named = ", ".join(f"{function} ({count} iteration{'' if count == 1 else 's'}, "
-                      f"{'standard library' if library[function] else 'crate code'})" for function, count in top)
-    if remedy and library[top[0][0]]:
+    named = ", ".join(f"{function} ({count} iteration{'' if count == 1 else 's'}, {origins[function]})"
+                      for function, count in top)
+    if remedy and origins[top[0][0]] != "crate code":
         named += "; stub the first or give its input a concrete length before raising the unwind bound"
     return f"most unwound: {named}"
 
