@@ -96,7 +96,10 @@ Kani stops a harness at `KANI_HARNESS_TIMEOUT`, five minutes by default. Symboli
 inputs that reach an error constructor that builds a message with `format!`, or
 a wide division by a symbolic divisor, can stop the solver finishing within it. Give
 those parameters concrete values or write one harness per variant, and keep the
-symbolic inputs on the arithmetic the property is about.
+symbolic inputs on the arithmetic the property is about. After the same harness
+times out twice, do not change its time limit or unwind bound again. Change its
+structure, or remove the harness and report its property as not checked by Kani,
+with the reason.
 
 Add `kani::cover!` witnesses for the boundary or blocking states each property
 depends on, such as a full window or an empty queue. The checker rejects
