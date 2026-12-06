@@ -1,0 +1,81 @@
+# Kani solver limits
+
+What to change when a Kani harness times out or ends with only Undetermined checks. The [Rust brief](rust-brief.md) gives the rules around it, and the checker's `most unwound:` line names the functions whose loops made the formula large.
+
+## Code that stops the solver
+
+CBMC builds a loop into the formula whenever a branch that depends on a symbolic value can reach it, even when the assumptions rule that branch out. A symbolic length that the assumptions keep past the end of a buffer returns an error before `String::from_utf8` runs, and the UTF-8 loop still grows the formula. With every input concrete, CBMC drops the branch it never takes. In agent runs on two crates, these stopped the solver most often:
+
+- UTF-8 validation in `String::from_utf8` and `str::from_utf8`, which `most unwound:` names as `core::str::validations::run_utf8_validation`.
+- `core::slice::memchr`, which `contains` on a byte slice calls.
+- `std::fmt::format`, which `format!` calls, as in an error constructor that builds a message.
+- `RandomState::new`, which `HashMap::new` calls. Without a stub, Kani cannot model the call that asks the system for random keys, and the harness fails an `unsupported_construct` check on it, on macOS a call to `CCRandomGenerateBytes`, even when the keys are concrete.
+- Heap copies of a symbolic length, such as `to_vec`.
+- Division of 128-bit values by a symbolic divisor, such as `div_ceil`.
+
+## Stubs
+
+A stub of a standard-library function is an accepted assumption. Name it in the harness header with the property it leaves to the standard library, for example "assumes `String::from_utf8` accepts these bytes; UTF-8 validation is left to the standard library". Keep one harness that calls the real function on a short concrete input, so the branch the stub removes is still checked.
+
+A stub never calls the function it replaces. Kani replaces that call too, so the stub calls itself until the unwind bound, the harness fails a `recursion` check, and the other checks end Undetermined.
+
+Each of these stubs passed with Kani 0.68.0. `-Z stubbing` is already on in the checker.
+
+```rust
+// The property does not depend on the bytes being valid UTF-8.
+fn from_utf8_stub(bytes: Vec<u8>) -> Result<String, std::string::FromUtf8Error> {
+    Ok(unsafe { String::from_utf8_unchecked(bytes) })
+}
+
+// A plain byte loop with memchr's contract.
+fn memchr_stub(x: u8, text: &[u8]) -> Option<usize> {
+    let mut i = 0;
+    while i < text.len() {
+        if text[i] == x {
+            return Some(i);
+        }
+        i += 1;
+    }
+    None
+}
+
+// The property does not read the message.
+fn format_stub(_: std::fmt::Arguments<'_>) -> String {
+    String::new()
+}
+
+// Fixed keys in place of the random ones the system supplies.
+fn random_state_stub() -> std::hash::RandomState {
+    unsafe { std::mem::transmute([0u64; 2]) }
+}
+
+#[kani::proof]
+#[kani::unwind(9)]
+#[kani::stub(std::string::String::from_utf8, from_utf8_stub)]
+#[kani::stub(std::fmt::format, format_stub)]
+fn name_length() {
+    // ...
+}
+
+#[kani::proof]
+#[kani::unwind(7)]
+#[kani::stub(core::slice::memchr::memchr, memchr_stub)]
+fn zero_found() {
+    // ...
+}
+
+#[kani::proof]
+#[kani::unwind(20)]
+#[kani::stub(std::hash::RandomState::new, random_state_stub)]
+fn keys_counted() {
+    // ...
+}
+```
+
+The UTF-8 stub never returns `Err`, so an assertion on the error branch passes without being checked. Cover that branch with `kani::cover!`, which then fails as unsatisfiable, or check it in the harness that calls the real function.
+
+The `RandomState` stub fixes one seed, so anything that depends on the seed, such as iteration order, is checked for that seed only; say so in the header. Its `transmute` relies on the private layout of `RandomState`, two `u64` keys, and stops compiling if that changes.
+
+The UTF-8 and `RandomState` stubs use `unsafe`. Safe code cannot build a `RandomState` with fixed keys, and builds a `FromUtf8Error` only by calling the function the stub replaces. In a crate that forbids `unsafe`, forbid it outside Kani only, with `#![cfg_attr(not(kani), forbid(unsafe_code))]`, so the stubs compile in the harness module. The `memchr` stub is a plain loop and needs no `unsafe`.
+
+A stub removes the loops, not the size of what they work on. The `RandomState` stub let a `HashMap` harness with one symbolic key pass, and one with two symbolic keys still did not finish within 180 s. Give the length or the count a concrete value, or a small symbolic range, when a stub is not enough.
