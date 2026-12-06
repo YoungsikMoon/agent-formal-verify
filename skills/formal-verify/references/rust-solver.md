@@ -75,3 +75,23 @@ fn keys_counted() {
 The UTF-8 and `RandomState` stubs use `unsafe`. In a crate that forbids `unsafe`, write a plain loop with the same contract, as the `memchr` stub does, or give the input a concrete value.
 
 A stub removes the loops, not the size of what they work on. The `RandomState` stub let a `HashMap` harness with one symbolic key pass, and one with two symbolic keys still did not finish within 180 s. Give the length or the count a concrete value, or a small symbolic range, when a stub is not enough.
+
+## Keep the end of the input
+
+A fixed buffer of full length lets a harness finish, but no read may then end exactly at the end of the input, and an off-by-one in the bounds check goes unseen. Take a prefix of symbolic length instead, and cover the read that ends at the boundary. With Kani 0.68.0 this harness passes on `read_u16`, whose check is `pos + 2 > buf.len()`, and fails when that `>` becomes `>=`:
+
+```rust
+#[kani::proof]
+#[kani::unwind(2)]
+fn read_stops_at_end() {
+    const BYTES: [u8; 6] = [1, 2, 3, 4, 5, 6];
+    let len: usize = kani::any();
+    kani::assume(len <= BYTES.len());
+    let input = &BYTES[..len];
+    let pos: usize = kani::any();
+    kani::assume(pos <= len);
+    let result = read_u16(input, pos);
+    kani::cover!(pos + 2 == len && result.is_ok());
+    assert_eq!(result.is_ok(), pos + 2 <= len);
+}
+```

@@ -102,6 +102,9 @@ in the header. [The solver notes](rust-solver.md) give stubs that work; read the
 before you write one. After the same harness
 times out twice, do not change its time limit or unwind bound again. Change its
 structure, or report the property as not checked by Kani, with the reason.
+When concrete values let a harness finish, keep the length or count symbolic over
+a small range, such as a prefix of symbolic length of a fixed buffer, so the end
+of the input stays reachable, and cover that boundary.
 
 Add `kani::cover!` witnesses for the boundary or blocking states each property
 depends on, such as a full window or an empty queue. The checker rejects
@@ -145,6 +148,8 @@ temporary copy of the crate's workspace and local dependencies from the original
 crate directory, so Cargo keeps its configuration and relative paths. Each selected harness must first pass on
 the unmutated source; a compiler error or inconclusive check never counts as
 detection. Every harness declared in the adjacent Rust file needs a mutation.
+For each comparison of a length, index or count in the code a harness calls, add
+a mutation that moves it by one, such as `>=` to `>`.
 An explicit property failure or a lost cover witness can detect a mutation;
 missing covers and unreachable assertions alone are inconclusive.
 An explicit `detects` may also name a harness in another file; unrelated
@@ -182,4 +187,5 @@ the row with the verdict of its mutation, or say it was not replayed. For each
 counter-example, include its inputs and reproducing test and say whether shipped
 callers can pass those inputs. Use `reproduced`, `reachable at shipped settings` or `model-only`
 as appropriate. A pass covers the stated bounded inputs only. Report unavailable
-tools as not checked with the remedy, never as a pass or a model failure.
+tools as not checked with the remedy, never as a pass or a model failure. Report
+each property a harness no longer checks, not only in its header.
