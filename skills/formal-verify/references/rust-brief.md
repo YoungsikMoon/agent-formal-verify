@@ -101,7 +101,8 @@ property is about. A stub of a standard-library function is an assumption to nam
 in the header. [The solver notes](rust-solver.md) give stubs that work; read them
 before you write one. After the same harness
 times out twice, do not change its time limit or unwind bound again. Change its
-structure, or report the property as not checked by Kani, with the reason.
+structure, or remove the harness and report its property as not checked by Kani,
+with the reason.
 
 Add `kani::cover!` witnesses for the boundary or blocking states each property
 depends on, such as a full window or an empty queue. The checker rejects
