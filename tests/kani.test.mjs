@@ -692,6 +692,34 @@ test("Kani reports a harness that reaches its timeout with the limit in effect",
   }
 });
 
+// The recorded log holds real `Unwinding loop` lines: 6 from core's UTF-8 validation, 2 from a crate loop, 1 from memchr.
+const unwound = "most unwound: core::str::validations::run_utf8_validation (6 iterations, standard library), "
+  + "sum_to (2 iterations, crate code), core::slice::memchr::memchr_naive (1 iteration, standard library)";
+
+for (const outcome of ["timeout", "unwind", "undetermined"]) {
+  test(`Kani names the most unwound functions of a harness that ends with ${outcome}`, () => {
+    const { dir, name, report } = kaniFixture(outcome === "undetermined" ? "unwind" : outcome, { log: join(logs, "kani-unwinding.log") });
+    if (outcome === "undetermined") {
+      const result = report.verification_results.results[0];
+      result.checks = result.checks.filter((check) => check.category !== "unwind");
+      writeJson(join(dir, "report.json"), report);
+    }
+    const result = runKani(dir, "kani-check.sh", [dir]);
+    assert.equal(result.status, 1, result.stdout + result.stderr);
+    const verdict = result.stdout.split("\n").find((line) => line.startsWith(`FAIL ${name}`));
+    includes(verdict, unwound);
+    // The timeout message already names the stub, and an unwinding failure may need only a larger bound.
+    (outcome === "undetermined" ? includes : excludes)(verdict, "; stub the first or give its input a concrete length");
+  });
+}
+
+for (const [outcome, log] of [["failure", "kani-unwinding.log"], ["timeout", null]]) {
+  test(`Kani names no unwound function for ${outcome}${log ? "" : " without loop lines"}`, () => {
+    const { dir } = kaniFixture(outcome, log ? { log: join(logs, log) } : {});
+    excludes(runKani(dir, "kani-check.sh", [dir]).stdout, "most unwound");
+  });
+}
+
 test("a Rust mutation that reaches the harness timeout never counts as detected", () => {
   const { dir, name } = kaniFixture("timeout");
   const result = runKani(dir, "mutate.py", [rustMutation(dir, name)]);

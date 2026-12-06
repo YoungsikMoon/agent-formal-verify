@@ -13,9 +13,11 @@ if __name__ == "__main__":
 import argparse
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
+from collections import Counter
 from dataclasses import dataclass
 from enum import IntEnum
 from pathlib import Path
@@ -32,9 +34,18 @@ OUTCOMES = {
     "unwind": ({"Success", "Unreachable"}, set()),
 }
 PROPERTY_OUTCOMES = ({"Success", "Unreachable"}, {"Failure"})
+# CBMC prints one such line for each loop iteration it unrolls into the formula.
+UNWINDING = re.compile(r"^Unwinding loop \S+ iteration \d+ file (\S+) line \d+ column \d+ function (.+) thread \d+$",
+                       re.MULTILINE)
+# CBMC names a standard-library file by its path in the Rust toolchain's source tree.
+STANDARD_LIBRARY = "/rustlib/src/rust/library/"
 
 
 class CheckError(Exception):
+    pass
+
+
+class Timeout(CheckError):
     pass
 
 
@@ -308,7 +319,7 @@ def harness_result(report, kani, name, returncode):
         raise CheckError("unsupported Kani result schema or version")
     if any(detail.get("harness_id") == name and detail.get("exit_status") == "timeout"
            for detail in report.get("error_details", [])):
-        raise CheckError(f"the solver did not finish within the {kani.limit} harness limit; "
+        raise Timeout(f"the solver did not finish within the {kani.limit} harness limit; "
                          "stub the standard-library function the formula comes from or give the length a "
                          "concrete value, and raise KANI_HARNESS_TIMEOUT only when the harness is already "
                          "as small as its property allows")
@@ -344,6 +355,26 @@ def describe(check):
     reason = "bound too low: " if check["category"] == "unwind" else ""
     return (f"{reason}{check['category']} {check['status']}: {check['description']} at "
             f"{location['file']}:{location['line']}:{location['column']}")
+
+
+def most_unwound(output, remedy):
+    """Name the three functions whose loops CBMC unrolled most in output, or None when it unrolled none.
+
+    The formula grows with each unrolled iteration, so these name the code a stub or a concrete length removes.
+    With remedy, a standard-library function at the top adds that remedy.
+    """
+    iterations, library = Counter(), {}
+    for file, function in UNWINDING.findall(output):
+        iterations[function] += 1
+        library[function] = STANDARD_LIBRARY in file
+    if not iterations:
+        return None
+    top = iterations.most_common(3)
+    named = ", ".join(f"{function} ({count} iteration{'' if count == 1 else 's'}, "
+                      f"{'standard library' if library[function] else 'crate code'})" for function, count in top)
+    if remedy and library[top[0][0]]:
+        named += "; stub the first or give its input a concrete length before raising the unwind bound"
+    return f"most unwound: {named}"
 
 
 def replay(crate, work, kani, arguments, name, output, *, cwd):
@@ -391,9 +422,20 @@ def verify(crate, work, kani, name, bound, *, cwd=None, playback=False):
             # Kani labels compiler safety checks as assertions too: an overflow check
             # before contradictory assumptions can succeed while the property is unreachable.
             raise CheckError("no satisfied kani::cover! witness; cover a boundary after the assumptions")
-        failures = [describe(check) for check, verdict in verdicts if verdict is not Verdict.PASS]
+        unsettled = [check for check, verdict in verdicts if verdict is not Verdict.PASS]
+        failures = [describe(check) for check in unsettled]
+        # Name the loops behind an unwinding failure, or behind only Undetermined checks, which a formula too large
+        # to solve leaves. An unwinding failure already says the bound is too low, and a stub there can remove the
+        # loop under test, so only the Undetermined case adds the stub remedy.
+        undetermined = bool(unsettled) and all(check["status"] == "Undetermined" for check in unsettled)
+        if undetermined or any(check["category"] == "unwind" for check in unsettled):
+            failures[:0] = filter(None, [most_unwound(output, remedy=undetermined)])
     except (KeyError, TypeError, AttributeError, CheckError) as error:
-        return Outcome(Verdict.INCONCLUSIVE, 0, [f"verification did not complete: {error}"], output)
+        failures = [f"verification did not complete: {error}"]
+        if isinstance(error, Timeout):
+            # The timeout message already gives the remedy.
+            failures += filter(None, [most_unwound(output, remedy=False)])
+        return Outcome(Verdict.INCONCLUSIVE, 0, failures, output)
     # A refuted cover has no trace to play back. A failed property has one, even beside an inconclusive check.
     if playback and any(verdict is Verdict.REFUTED and check["status"] == "Failure" for check, verdict in verdicts):
         output = replay(crate, work, kani, arguments, name, output, cwd=cwd)

@@ -68,6 +68,8 @@ else:
         report["verification_results"]["results"][0]["harness_id"] = args[args.index("--harness") + 1]
     if "--export-json" in args:
         pathlib.Path(args[args.index("--export-json") + 1]).write_text(json.dumps(report))
+    if "log" in config:
+        print(pathlib.Path(config["log"]).read_text(), end="")
     print(f"Kani fixture check {'with' if playback else 'without'} concrete playback")
     if config.get("deleteDriverAfterCheck"):
         (pathlib.Path(kani_home) / f"kani-{config['version']}/bin/kani-driver").unlink()
