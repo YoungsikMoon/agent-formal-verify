@@ -19,7 +19,7 @@ Use TLA+ for interprocess behavior in any language. Prefer Kani for a bounded se
 
 A protocol that depends on arithmetic such as `slot = item mod window` needs both tools. Use TLA+ for the interleavings with the arithmetic as a constant, and Lean for the arithmetic.
 
-Use the tool the user names. When the table gives another tool for part of the target, report what the named tool leaves unchecked.
+Use only the tool the user names. When the table gives another tool for part of the target, report what the named tool leaves unchecked instead of adding that tool.
 
 ## 1. Pick the targets
 
