@@ -94,10 +94,10 @@ instead.
 
 Kani stops a harness at `KANI_HARNESS_TIMEOUT`, five minutes by default.
 Standard-library code such as UTF-8 validation, `memchr`, `format!` and a
-`HashMap`'s `RandomState` can stop the solver within it, even on a branch the input
-never takes, as can a wide division by a symbolic divisor. Stub that code or give
-those inputs concrete values, and keep the symbolic inputs on the arithmetic the
-property is about. A stub of a standard-library function is an assumption to name
+`HashMap`'s `RandomState` can stop the solver within it, even on a branch the
+assumptions rule out, as can a wide division by a symbolic divisor. Stub that code,
+or give the inputs that reach it concrete values, and keep the symbolic inputs on
+the arithmetic the property is about. A stub of a standard-library function is an assumption to name
 in the header. [The solver notes](rust-solver.md) give stubs that work; read them
 before you write one. After the same harness
 times out twice, do not change its time limit or unwind bound again. Change its
