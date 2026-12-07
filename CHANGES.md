@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Kani verdicts give the bound-failure reason only for failed unwind and recursion checks. An Undetermined check still shows its status, description and source location when it is the only one in its category (#478).
+Kani verdicts give the bound-failure reason only for failed unwind and recursion checks. The verdict still shows the status, description and source location of a category's sole Undetermined check (#478).
 
 The Reply section of `SKILL.md` uses `<skill-dir>` for the installed skill directory in recheck commands for replies, pull requests and documents. It includes the verdict the checker printed, including a failed or unavailable check.
 
