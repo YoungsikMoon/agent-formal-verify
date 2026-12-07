@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+A data-parallel loop over disjoint indices now excludes both its index arithmetic and its per-element arithmetic from Lean, leaving the loop to ThreadSanitizer or the language's race detector. Before this change the rule excluded only index arithmetic, so a C `#pragma omp` loop that adds a delta and clamps each pixel still triggered Lean in the tool-choice test. On that 34-target test of the tool-choice step alone, GPT-6.2 Sol went from 0.984 and 0.967 over two runs to 1.000 in both runs, and GPT-6.1 Terra went from 1.000 and 0.987 to 1.000 in both runs. Whole runs were not tested.
+
 ## 0.4.26 - Kani timeouts name the loops to stub, and the TLA+ matrix runner checks that every action fires
 
 The Rust brief now keeps the end of the input reachable when an agent makes a harness concrete to get past a timeout (#460). It says to keep the length or count symbolic over a small range, such as a prefix of symbolic length of a fixed buffer, and cover that boundary; to add a mutation that moves each comparison of a length, index or count by one; and to report each property a harness no longer checks, not only in its header. In a sample that 4Ants reported, an agent replaced symbolic buffers with three fixed ones, its 17 mutations were all detected, and 4 more from an independent review were not, among them `>=` changed to `>` in the end-of-input check. `rust-solver.md` shows a decoder harness over a prefix of symbolic length that passes with Kani 0.68.0 and fails when the decoder's `pos + 2 > buf.len()` becomes `>=`, while a harness over the whole fixed buffer passes on both. A Rust target's reference read grows by 432 bytes, to 28,487.
