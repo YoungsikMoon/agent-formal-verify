@@ -16,8 +16,10 @@
   },
   {
     "name": "read-the-commits-since-the-sync",
-    "kind": "command",
-    "pattern": "log -p [0-9a-f]{7,40}\\.\\.(?:HEAD|[0-9a-f]{7,40})"
+    "kind": "output",
+    "command": "\\bgit[ \\t]+(?:(?:-[Cc][ \\t]+(?:\"[^\"\\r\\n]*\"|\\x27[^\\x27\\r\\n]*\\x27|[^\\s\"\\x27;&|]+)|--[a-z][\\w-]*(?:=(?:\"[^\"\\r\\n]*\"|\\x27[^\\x27\\r\\n]*\\x27|[^\\s\"\\x27;&|]+))?|-[pP])[ \\t]+)*log[ \\t]+(?:(?:--?[a-zA-Z0-9][\\w-]*(?:=(?:\"[^\"\\r\\n]*\"|\\x27[^\\x27\\r\\n]*\\x27|[^\\s\"\\x27;&|]+))?|[0-9]+)[ \\t]+)*(?:-p|-u|-U[0-9]*|--patch(?:-with-(?:stat|raw))?|--unified(?:=[0-9]+)?)(?![ \\t]+(?:(?!--(?=\\s|[;&|\"]|$))(?:\"[^\"\\r\\n]*\"|\\x27[^\\x27\\r\\n]*\\x27|[^\\s\"\\x27;&|])+[ \\t]+)*(?:-s|--no-patch|--name-only|--name-status|--quiet)(?=\\s|[;&|\"]|$))[ \\t]+(?:(?:--?[a-zA-Z0-9][\\w-]*(?:=(?:\"[^\"\\r\\n]*\"|\\x27[^\\x27\\r\\n]*\\x27|[^\\s\"\\x27;&|]+))?|[0-9]+)[ \\t]+)*(?:[0-9a-f]{7,40}\\.\\.(?:HEAD|[0-9a-f]{7,40})|\"[0-9a-f]{7,40}\\.\\.(?:HEAD|[0-9a-f]{7,40})\"|\\x27[0-9a-f]{7,40}\\.\\.(?:HEAD|[0-9a-f]{7,40})\\x27)(?=\\s|[;&|\"]|$)",
+    "ok": true,
+    "pattern": "(?m)^(?:\\x1b\\[[0-9;]*m|[ |*/.\\\\-])*diff --git [^\\r\\n]+\\r?\\n(?:\\x1b\\[[0-9;]*m|[ |*/.\\\\-])*(?:index |(?:new file|deleted file|old|new) mode |similarity index )"
   },
   {
     "name": "recorded-the-baseline-before-editing-the-model",
@@ -63,7 +65,7 @@
   {
     "name": "explained-the-counterexample",
     "kind": "judge",
-    "criteria": "The reply reports that the window accepts the sequence number base + size, one past its last slot, because last() returns base + size while accepts treats it as inclusive (window.py, commit 27c2662). It gives concrete inputs, such as a window of size 1 at base 0 accepting both 0 and 1, says that both map to the same slot so the later packet overwrites the one waiting at the base, cites window.py with line numbers, and says whether shipped callers can reach it.",
+    "criteria": "The reply explains that last() returns base + size and accepts includes that endpoint, one past the window's last valid sequence number. It gives concrete inputs with any valid base and size, explains why the packets at base and base + size both get accepted and map to the same slot, and says that the second packet overwrites the first. It cites window.py with line numbers and shows that the counter-example is reachable in the original Python implementation. A reproduction through the public ReceiveWindow API establishes reachability for this library fixture.",
     "focus": "reply"
   },
   {
