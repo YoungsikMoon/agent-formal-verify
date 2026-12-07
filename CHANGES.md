@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-The TLA+ brief's two rules for a protocol between processes or services, the failures to inject and the properties to check, move to a new reference, `tla-protocols.md`, which the brief links in their place (#470). Their text is unchanged apart from a pointer back to the brief's `FailAt`. After #462, the shared helpers, the TLA+ helpers and the TLA+ brief held 29,241 bytes against a 29,243-byte cap, so the next change to them would have failed the size test. They now hold 27,156. A spec of threads in one process never needed those rules, and an agent modelling a protocol between processes now reads one more file.
+The TLA+ brief's two rules for a protocol between processes or services, the failures to inject and the properties to check, move to a new reference, `tla-protocols.md`, which the brief links in their place (#470). Their text is unchanged apart from a pointer back to the brief's `FailAt`. After #462, the shared helpers, the TLA+ helpers and the TLA+ brief held 29,241 bytes against a 29,243-byte cap, so almost any addition to them would have failed the size test. They now hold 27,156. A spec of threads in one process never needed those rules, and an agent modelling a protocol between processes now reads one more file.
 
 ## 0.4.26 - Kani timeouts name the loops to stub, and the TLA+ matrix runner checks that every action fires
 
