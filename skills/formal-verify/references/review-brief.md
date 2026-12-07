@@ -27,12 +27,14 @@ Write each finding that a bug in the model can show as a mutation, in the syntax
 
 ```text
 mutation <what goes wrong, in the code's terms>
-detects <checked TLA+ property, reach:<Operator> or fully qualified Kani harness>
-- <consecutive lines of the model file, quoted exactly; together they occur once>
-+ <the replacement lines, all after the - lines>
+detects <TLA+ property, reach:<Operator> or fully qualified Kani harness>
+- <one original line, copied exactly>
++ <one replacement line>
 ```
 
-For Lean, omit the `detects` line and still propose the mutation. For TLA+ and Kani, `detects` names an existing checked target that should catch the bug (including one the bug exposes as too weak); for a TLA+ `reach` line write `reach:<Operator>`, and report a property missing from the matrix as an open finding.
+For TLA+ and Kani, write one `detects` line naming a check that should catch the bug. The check can be too weak to catch it. For TLA+, use a property from a `check` line or `reach:<Operator>` from a `reach` line. The matrix must run that check for this spec. Report an unchecked or missing property as an open finding. For Kani, use the fully qualified name of an existing harness. For Lean, propose the mutation without a `detects` line.
+
+Use one consecutive block of original lines that occurs exactly once in the model. Prefix each original line with `-` and a space, then each replacement line with `+` and a space. A deletion has no `+` lines.
 
 A mutation edits only the model file beside the mutations file. For a Kani harness kept apart from the production code, a bug in the code cannot be written this way; report it as an open finding.
 

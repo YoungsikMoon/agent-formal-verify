@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-The property review brief (`references/review-brief.md`) now matches `scripts/mutate.py`'s syntax rules where reviewers previously wrote proposals that the mutation runner rejects. It tells TLA+ reviewers to read both `check` and `reach` lines of the matrix, to write `detects reach:<Operator>` for a `reach` check, to name only an existing checked target in `detects` (reporting a property missing from the matrix as an open finding), to place all consecutive `-` lines before the `+` lines, and for Lean to omit the `detects` line while still proposing the mutation. Tested on 16 single-call property-review cases (TLA+, Lean, and inline and separate-crate Kani) graded deterministically against `mutate.py`'s parser and exact-once matching rules over two runs each via `pi -p`: mean mutation-syntax score rose from 0.657 to 0.820 (GPT-6.1 Terra overall 0.827 and 0.808 to 0.942 and 0.889; GPT-6.2 Sol 0.827 and 0.832 to 0.870 and 0.812, with `mutation_syntax` rising from 0.625 and 0.688 to 0.875 and 0.719). Whole agent runs were not tested.
+The property review brief (`references/review-brief.md`) explains how to write a mutation the runner can apply. A TLA+ mutation names a check that runs for that spec, using `detects reach:<Operator>` for a reach check. An unchecked property goes in the open findings. A Kani mutation names an existing fully qualified harness, and a Lean mutation omits `detects`. Show one consecutive block of original lines before its replacements so the edit can be read as a single replacement.
 
 ## 0.4.27 - Kani verdicts count Undetermined checks and name the function that recursed
 
