@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+The TLA+ brief's two rules for a protocol between processes or services, the failures to inject and the properties to check, move to a new reference, `tla-protocols.md`, which the brief links in their place (#470). Their text is unchanged apart from a pointer back to the brief's `FailAt`. After #462, the shared helpers, the TLA+ helpers and the TLA+ brief held 29,241 bytes against a 29,243-byte cap, so almost any addition to them would have failed the size test. They now hold 27,156. A spec of threads in one process never needed those rules, and an agent modelling a protocol between processes now reads one more file.
+
 A Kani verdict line now counts Undetermined checks by category, as in `111 pointer_dereference Undetermined; 25 assertion Undetermined`, after the checks that failed or were refuted, which it still gives in full (#468). A category with one Undetermined check keeps that check's description and location, after the checks that failed. Kani's output printed below a failed verdict still lists each check. Before, the line described every Undetermined check, so the check that explained a failure, such as `bound too low: unwind Failure`, sat among hundreds: on a probe crate that calls `slice::contains` at `unwind(2)`, Kani 0.68.0 left 189 Undetermined checks and the line ran to 38,604 characters. It is now 859. A Rust target's reference read grows by 179 bytes, to 28,666.
 
 ## 0.4.26 - Kani timeouts name the loops to stub, and the TLA+ matrix runner checks that every action fires
