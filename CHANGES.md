@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+The property review brief (`references/review-brief.md`) explains how to write a mutation the runner can apply. A TLA+ mutation names a check that runs for that spec, using `detects reach:<Operator>` for a reach check. An unchecked property goes in the open findings. A Kani mutation names an existing fully qualified harness, and a Lean mutation omits `detects`. Show one consecutive block of original lines before its replacements so the edit can be read as a single replacement.
+
 ## 0.4.27 - Kani verdicts count Undetermined checks and name the function that recursed
 
 A failed Kani recursion check now names the function that recursed, from the check in Kani's report, as in `recursion unwinding assertion in kani_recurse::depth at src/lib.rs:2:32` (#469). A stub that calls the function it replaces is named as that function, at the stub's own call: `in <alloc::string::String>::from_utf8 at src/lib.rs:11:13`. Before, the verdict gave only the location. CBMC's `Unwinding recursion` lines were not used. They count calls, not depth: a function that calls itself twice printed 30 lines at a depth of 4. They also list recursions that ended within the bound. Kani stops at the first recursion that fails and leaves the others Undetermined, so those are counted and not named. A Rust target's reference read grows by 59 bytes, to 28,725.

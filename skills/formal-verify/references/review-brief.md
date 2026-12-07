@@ -6,7 +6,7 @@ Follow this brief to review one model's properties against the code it describes
 
 Read each source file in full, then the model:
 
-- for TLA+, the spec's properties, its fairness conditions and the `check` lines of its matrix;
+- for TLA+, the spec's properties, its fairness conditions and the `check` and `reach` lines of its matrix;
 - for Lean, the public theorems with their hypotheses and the definitions they mention;
 - for Kani, each harness's `kani::assume` calls, assertions and `kani::cover!` witnesses.
 
@@ -27,10 +27,14 @@ Write each finding that a bug in the model can show as a mutation, in the syntax
 
 ```text
 mutation <what goes wrong, in the code's terms>
-detects <property or fully qualified harness; TLA+ and Kani only, never Lean>
-- <a line of the model file, quoted exactly; together the lines occur once>
-+ <the line with the bug>
+detects <TLA+ property, reach:<Operator> or fully qualified Kani harness>
+- <one original line, copied exactly>
++ <one replacement line>
 ```
+
+For TLA+ and Kani, write one `detects` line naming a check that should catch the bug. The check can be too weak to catch it. For TLA+, use a property from a `check` line or `reach:<Operator>` from a `reach` line. The matrix must run that check for this spec. Report an unchecked or missing property as an open finding. For Kani, use the fully qualified name of an existing harness. For Lean, propose the mutation without a `detects` line.
+
+Use one consecutive block of original lines that occurs exactly once in the model. Prefix each original line with `-` and a space, then each replacement line with `+` and a space. A deletion has no `+` lines.
 
 A mutation edits only the model file beside the mutations file. For a Kani harness kept apart from the production code, a bug in the code cannot be written this way; report it as an open finding.
 
