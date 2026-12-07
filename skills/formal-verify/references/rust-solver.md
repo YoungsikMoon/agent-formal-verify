@@ -17,7 +17,9 @@ Formatting can show up in `most unwound:` as `memchr_naive` or `do_count_chars`.
 
 ## Stubs
 
-A stub of a standard-library function is an accepted assumption. Name it in the harness header with the property it leaves to the standard library, for example "assumes `String::from_utf8` accepts these bytes; UTF-8 validation is left to the standard library". Keep one harness that calls the real function on a short concrete input, so the branch the stub removes is still checked.
+A stub of a standard-library function is an accepted assumption. Name it in the harness header with the property it leaves to the standard library, for example "assumes `String::from_utf8` accepts these bytes; UTF-8 validation is left to the standard library".
+
+For each stub that avoids a timeout or an unwinding failure, keep a companion harness that calls the real function on a short concrete input. For a branch the stub removes, choose an input that reaches it, add a cover, and assert the outcome. Keep any independently required stub for an unsupported construct, such as `RandomState::new`, and record that assumption in the companion's header.
 
 When a stub's loop shows up under the replaced function's name, the `crate code` label comes from the stub's source path.
 
@@ -26,7 +28,7 @@ A stub never calls the function it replaces. Kani replaces that call too, so the
 Each of these stubs passed with Kani 0.68.0. `-Z stubbing` is already on in the checker.
 
 ```rust
-// The property does not depend on the bytes being valid UTF-8.
+// The harness assumes these bytes are valid UTF-8.
 fn from_utf8_stub(bytes: Vec<u8>) -> Result<String, std::string::FromUtf8Error> {
     Ok(unsafe { String::from_utf8_unchecked(bytes) })
 }
@@ -53,14 +55,35 @@ fn random_state_stub() -> std::hash::RandomState {
     unsafe { std::mem::transmute([0u64; 2]) }
 }
 
+fn read_name(bytes: Vec<u8>) -> Result<String, String> {
+    String::from_utf8(bytes).map_err(|_| format!("bad name"))
+}
+
+// The input is one ASCII byte. This proof checks the name length and leaves formatting unchecked.
 #[kani::proof]
 #[kani::unwind(9)]
 #[kani::stub(std::string::String::from_utf8, from_utf8_stub)]
 #[kani::stub(std::fmt::format, format_stub)]
 fn name_length() {
-    // ...
+    let byte: u8 = kani::any();
+    kani::assume(byte.is_ascii());
+    let result = read_name(vec![byte]);
+    kani::cover!(result.is_ok());
+    assert!(matches!(result, Ok(name) if name.len() == 1));
 }
 
+#[kani::proof]
+#[kani::unwind(9)]
+fn name_concrete() {
+    let result = read_name(vec![0xff]);
+    kani::cover!(result.is_err(), "invalid UTF-8 reaches the formatted error");
+    assert!(matches!(result, Err(message) if message == "bad name"));
+}
+```
+
+These attributes attach the other stubs to their harnesses.
+
+```rust
 #[kani::proof]
 #[kani::unwind(7)]
 #[kani::stub(core::slice::memchr::memchr, memchr_stub)]
@@ -76,7 +99,7 @@ fn keys_counted() {
 }
 ```
 
-The UTF-8 stub never returns `Err`, so an assertion on the error branch passes without being checked. Cover that branch with `kani::cover!`, which then fails as unsatisfiable, or check it in the harness that calls the real function.
+The UTF-8 stub always returns `Ok`, so an assertion on its error branch can pass without checking that branch. The companion calls real UTF-8 validation and formatting, covers the error branch, and asserts the resulting message.
 
 The `RandomState` stub fixes one seed, so anything that depends on the seed, such as iteration order, is checked for that seed only; say so in the header. Its `transmute` relies on the private layout of `RandomState`, two `u64` keys, and stops compiling if that changes.
 
