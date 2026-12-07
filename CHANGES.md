@@ -2,9 +2,9 @@
 
 ## Unreleased
 
-The Kani solver notes (`references/rust-solver.md`) clarify that every stub used to avoid a timeout or unwinding failure keeps one unstubbed companion harness calling the real function on a short concrete input, so the real standard-library path and any removed branch stay checked, while excluding unsupported-construct stubs such as `RandomState::new` that fail even on concrete inputs.
-
 The property review brief (`references/review-brief.md`) explains how to write a mutation the runner can apply. A TLA+ mutation names a check that runs for that spec, using `detects reach:<Operator>` for a reach check. An unchecked property goes in the open findings. A Kani mutation names an existing fully qualified harness, and a Lean mutation omits `detects`. Show one consecutive block of original lines before its replacements so the edit can be read as a single replacement.
+
+The Kani solver guide pairs timeout and unwinding stubs with concrete harnesses that exercise the real functions. It shows how to cover an error branch removed by a stub and explains that a companion can keep an independently required stub for an unsupported construct such as random key generation.
 
 ## 0.4.27 - Kani verdicts count Undetermined checks and name the function that recursed
 
