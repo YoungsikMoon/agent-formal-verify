@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+The property review brief (`references/review-brief.md`) now matches `scripts/mutate.py`'s syntax rules where reviewers previously wrote proposals that the mutation runner rejects. It tells TLA+ reviewers to read both `check` and `reach` lines of the matrix, to write `detects reach:<Operator>` for a `reach` check, to name only an existing checked target in `detects` (reporting a property missing from the matrix as an open finding), to place all consecutive `-` lines before the `+` lines, and for Lean to omit the `detects` line while still proposing the mutation. Tested on 16 single-call property-review cases (TLA+, Lean, and inline and separate-crate Kani) graded deterministically against `mutate.py`'s parser and exact-once matching rules over two runs each via `pi -p`: mean mutation-syntax score rose from 0.657 to 0.820 (GPT-6.1 Terra overall 0.827 and 0.808 to 0.942 and 0.889; GPT-6.2 Sol 0.827 and 0.832 to 0.870 and 0.812, with `mutation_syntax` rising from 0.625 and 0.688 to 0.875 and 0.719). Whole agent runs were not tested.
+
 ## 0.4.27 - Kani verdicts count Undetermined checks and name the function that recursed
 
 A failed Kani recursion check now names the function that recursed, from the check in Kani's report, as in `recursion unwinding assertion in kani_recurse::depth at src/lib.rs:2:32` (#469). A stub that calls the function it replaces is named as that function, at the stub's own call: `in <alloc::string::String>::from_utf8 at src/lib.rs:11:13`. Before, the verdict gave only the location. CBMC's `Unwinding recursion` lines were not used. They count calls, not depth: a function that calls itself twice printed 30 lines at a depth of 4. They also list recursions that ended within the bound. Kani stops at the first recursion that fails and leaves the others Undetermined, so those are counted and not named. A Rust target's reference read grows by 59 bytes, to 28,725.
