@@ -37,7 +37,7 @@ Then search for new targets in code no model covers, unless the user asked only 
 Search with `rg` for `pthread_cond`, `pthread_mutex`, `atomic_`, `std::condition_variable`, `sync.Cond`, `chan`, `select`, `asyncio.Condition`, `Semaphore`, `atexit` and `setjmp`. Also search for protocol state names such as `ready`, `stop`, `done`, `finished`, `pending`, `inflight`, `head`, `tail` and `exiting`. For protocols between processes, run the [identifier searches](references/helpers.md#find-process-protocols) for acknowledgements, leases, retries and related operations. Classify each hit:
 
 - Model hand-written protocols, including hand-overs, bounded pipelines, queues with ordered output, shutdown, cleanup, retry and lease loops.
-- Leave data-parallel loops over disjoint indices to ThreadSanitizer or the language's race detector, and say so in the reply. Their index and per-element arithmetic is not a separate target.
+- Leave race checking for data-parallel loops over disjoint indices to ThreadSanitizer or the language's race detector, and say so in the reply. Skip routine index and per-element arithmetic during target discovery. Check explicit arithmetic guarantees in those loops, such as an encoder round trip, using the tool table above.
 - For library-owned channels or executors, model the calling code.
 - Use Lean for arithmetic the protocol or output depends on, not for a bound the caller only assumes. Examples include slot and splice indices, window bounds, sizes computed and checked differently, and encoder round trips. Search for `%`, `- 1`, `+ 1`, `>>`, `overlap`, `splice` and `offset` near the protocol's data.
 

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-A data-parallel loop over disjoint indices now excludes both its index arithmetic and its per-element arithmetic from Lean, leaving the loop to ThreadSanitizer or the language's race detector. Before this change the rule excluded only index arithmetic, so a C `#pragma omp` loop that adds a delta and clamps each pixel still triggered Lean in the tool-choice test. On that 34-target test of the tool-choice step alone, GPT-6.2 Sol went from 0.984 and 0.967 over two runs to 1.000 in both runs, and GPT-6.1 Terra went from 1.000 and 0.987 to 1.000 in both runs. Whole runs were not tested.
+The skill skips routine index and per-element arithmetic when selecting targets in data-parallel loops over disjoint indices. It leaves race checking to the race detector and still checks explicit arithmetic guarantees, such as an encoder round trip, with the tool for that property. A new end-to-end eval pairs a routine add-and-clamp loop with a record-packing loop whose output must decode to its original values.
 
 ## 0.4.26 - Kani timeouts name the loops to stub, and the TLA+ matrix runner checks that every action fires
 
