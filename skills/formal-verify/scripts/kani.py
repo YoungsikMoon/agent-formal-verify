@@ -44,6 +44,9 @@ PROPERTY_OUTCOMES = ({"Success", "Unreachable"}, {"Failure"})
 # such as memcmp, has no column.
 UNWINDING = re.compile(r"^Unwinding loop \S+ iteration \d+ file (\S+) line \d+(?: column \d+)? function (.+) "
                        r"thread \d+$", re.MULTILINE)
+# CBMC prints one such line for each level of a recursion it unrolls, with no file, and names a stub by the function it
+# replaces.
+RECURSION = re.compile(r"^Unwinding recursion (.+) iteration \d+$", re.MULTILINE)
 # CBMC names a standard-library file by its path in the Rust toolchain's source tree.
 STANDARD_LIBRARY = "/rustlib/src/rust/library/"
 
@@ -399,6 +402,19 @@ def most_unwound(output, remedy):
     return f"most unwound: {named}"
 
 
+def recursed(output):
+    """Name the three functions whose recursion CBMC unrolled deepest in output, or None when it unrolled none.
+
+    A recursion level is not a loop iteration, so these stay out of the loop ranking. They carry no origin: a stub that
+    calls the function it replaces recurses under that function's name.
+    """
+    levels = Counter(RECURSION.findall(output))
+    if not levels:
+        return None
+    return "recursed: " + ", ".join(f"{function} ({count} level{'' if count == 1 else 's'})"
+                                    for function, count in levels.most_common(3))
+
+
 def replay(crate, work, kani, arguments, name, output, *, cwd):
     """Rerun a failed check with Kani's concrete playback; keep output unless the rerun prints a test.
 
@@ -455,15 +471,19 @@ def verify(crate, work, kani, name, bound, *, cwd=None, playback=False):
         failures += [f"{count} {category} Undetermined" for category, count in counts.most_common() if count > 1]
         # Name the loops behind an unwinding failure, or behind only Undetermined checks, which a formula too large
         # to solve leaves. An unwinding failure already says the bound is too low, and a stub there can remove the
-        # loop under test, so only the Undetermined case adds the stub remedy.
+        # loop under test, so only the Undetermined case adds the stub remedy. The loops that CBMC unrolled beside a
+        # failed recursion are not what recursed, so that failure names only the recursion.
         undetermined = bool(unsettled) and all(check["status"] == "Undetermined" for check in unsettled)
-        if undetermined or any(check["category"] == "unwind" for check in unsettled):
-            failures[:0] = filter(None, [most_unwound(output, remedy=undetermined)])
+        unwinding = undetermined or any(check["category"] == "unwind" for check in unsettled)
+        named = [most_unwound(output, remedy=undetermined)] if unwinding else []
+        if unwinding or any(check["category"] == "recursion" for check in unsettled):
+            named.append(recursed(output))
+        failures[:0] = filter(None, named)
     except (KeyError, TypeError, AttributeError, CheckError) as error:
         failures = [f"verification did not complete: {error}"]
         if isinstance(error, Timeout):
             # The timeout message already gives the remedy.
-            failures += filter(None, [most_unwound(output, remedy=False)])
+            failures += filter(None, [most_unwound(output, remedy=False), recursed(output)])
         return Outcome(Verdict.INCONCLUSIVE, 0, failures, output)
     # A refuted cover has no trace to play back. A failed property has one, even beside an inconclusive check.
     if playback and any(verdict is Verdict.REFUTED and check["status"] == "Failure" for check, verdict in verdicts):
