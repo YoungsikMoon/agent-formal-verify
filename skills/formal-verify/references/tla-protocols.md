@@ -1,0 +1,12 @@
+# TLA+ protocols between processes
+
+What to model and check when a spec covers a protocol between processes or services. The [TLA+ brief](tla-brief.md) gives the rules around it. Apply each requirement that fits, and say in the report which did not.
+
+- For a protocol between processes or services, give the network and the processes their failures as separate actions: a lost or repeated message, a crash, and a timeout. Inject loss, duplication and crash at any point, through constants such as `LoseAt`, `DupAt` and `CrashAt` whose matrix values cover every point, as the brief's `FailAt` does, and let the caller's timer fire at any point while it waits. Allow any in-flight message to arrive next. Keep one entry per send, using a bounded send ID or a count for each payload, so retries with the same request key and payload can both arrive. To model network duplication, deliver a copy without removing it. A crash keeps the durable state and clears the state in memory; a restart action then runs the recovery code. A timeout changes only the caller's state: the request may already have taken effect, or may still arrive and take effect later. For a lease, let the lease expire while its holder still acts on it, as after a pause, so a stale holder's write can reach storage. Give loss, duplication and crash no fairness. Give weak fairness to each process's steps, to delivery of a message that was not lost, to restart, and to the caller's own timer while it waits. Across the matrix, use at least two clients or workers and one crash, with a bound of two or three retries.
+- For a protocol between processes or services, check `TypeOK` and the promise whose break harms a user, stated in one sentence from the code, such as "a card is charged at most once". Add a property from this list only when the code makes that promise to its callers:
+  - an effect happens at most once per request key, under repeated requests and retries;
+  - each accepted request is eventually acknowledged or reported as failed, under the fairness above;
+  - the lock service grants a lease to at most one process at a time, and storage accepts no write whose fencing token is lower than the highest token it has accepted;
+  - no update is lost when two writers read and then write the same record;
+  - an acknowledged write survives a crash, when the code itself orders the write to durable storage before the acknowledgement;
+  - a retry loop ends, by success or by giving up, including when the server answers every attempt with a permanent error.
