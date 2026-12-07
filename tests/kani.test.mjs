@@ -148,6 +148,7 @@ for (const outcome of ["success", "failure", "unwind", "recursion", "unsat", "un
 }
 
 // A harness that stops early leaves hundreds of Undetermined checks, which would bury the one that explains it (#468).
+// A category's only Undetermined check keeps its location.
 test("Kani counts Undetermined checks by category after the checks that failed", () => {
   const { dir, name, report } = kaniFixture("unwind");
   const checks = report.verification_results.results[0].checks;
@@ -158,8 +159,8 @@ test("Kani counts Undetermined checks by category after the checks that failed",
   assert.equal(result.status, 1, result.stdout + result.stderr);
   const verdict = result.stdout.split("\n").find((line) => line.startsWith(`FAIL ${name}`));
   includes(verdict, "checks=5: bound too low: unwind Failure: unwinding assertion loop 0 at src/lib.rs:49:9; "
-    + "3 pointer_dereference Undetermined; 1 assertion Undetermined");
-  excludes(verdict, "attempt to shift left");
+    + "assertion Undetermined: attempt to shift left with overflow at ");
+  assert.ok(verdict.endsWith("/core/src/fmt/mod.rs:820:38; 3 pointer_dereference Undetermined"), verdict);
   excludes(verdict, "dereference failure");
 });
 

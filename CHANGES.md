@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-A Kani verdict line now counts Undetermined checks by category, as in `111 pointer_dereference Undetermined; 25 assertion Undetermined`, after the checks that failed or were refuted, which it still gives in full (#468). Kani's output printed below a failed verdict still lists each check. Before, the line described every Undetermined check, so the check that explained a failure, such as `bound too low: unwind Failure`, sat among hundreds: on a probe crate that calls `slice::contains` at `unwind(2)`, Kani 0.68.0 left 189 Undetermined checks and the line ran to 38,523 characters. It is now 654. A Rust target's reference read grows by 146 bytes, to 28,633.
+A Kani verdict line now counts Undetermined checks by category, as in `111 pointer_dereference Undetermined; 25 assertion Undetermined`, after the checks that failed or were refuted, which it still gives in full (#468). A category with one Undetermined check keeps that check's description and location. Kani's output printed below a failed verdict still lists each check. Before, the line described every Undetermined check, so the check that explained a failure, such as `bound too low: unwind Failure`, sat among hundreds: on a probe crate that calls `slice::contains` at `unwind(2)`, Kani 0.68.0 left 189 Undetermined checks and the line ran to 38,523 characters. It is now 859. A Rust target's reference read grows by 179 bytes, to 28,666.
 
 ## 0.4.26 - Kani timeouts name the loops to stub, and the TLA+ matrix runner checks that every action fires
 

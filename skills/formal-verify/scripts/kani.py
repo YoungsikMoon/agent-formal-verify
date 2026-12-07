@@ -446,10 +446,11 @@ def verify(crate, work, kani, name, bound, *, cwd=None, playback=False):
             raise CheckError("no satisfied kani::cover! witness; cover a boundary after the assumptions")
         unsettled = [check for check, verdict in verdicts if verdict is not Verdict.PASS]
         # A harness that stops early leaves hundreds of Undetermined checks, which Kani's own output lists below the
-        # verdict line. The line counts them by category after the checks that failed.
-        failures = [describe(check) for check in unsettled if check["status"] != "Undetermined"]
+        # verdict line. The line counts them by category after the other checks, and describes a category's only one.
         counts = Counter(check["category"] for check in unsettled if check["status"] == "Undetermined")
-        failures += [f"{count} {category} Undetermined" for category, count in counts.most_common()]
+        failures = [describe(check) for check in unsettled
+                    if check["status"] != "Undetermined" or counts[check["category"]] == 1]
+        failures += [f"{count} {category} Undetermined" for category, count in counts.most_common() if count > 1]
         # Name the loops behind an unwinding failure, or behind only Undetermined checks, which a formula too large
         # to solve leaves. An unwinding failure already says the bound is too low, and a stub there can remove the
         # loop under test, so only the Undetermined case adds the stub remedy.
