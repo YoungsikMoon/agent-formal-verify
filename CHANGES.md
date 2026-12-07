@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+The Reply section of `SKILL.md` now tells agents to write `<skill-dir>` instead of a machine-specific path in the recheck commands at the end of a reply, pull request or document. Previously, that rule appeared only in Step 5 for committed commands, so replies could copy local installation paths straight from checker output.
+
 The property review brief (`references/review-brief.md`) explains how to write a mutation the runner can apply. A TLA+ mutation names a check that runs for that spec, using `detects reach:<Operator>` for a reach check. An unchecked property goes in the open findings. A Kani mutation names an existing fully qualified harness, and a Lean mutation omits `detects`. Show one consecutive block of original lines before its replacements so the edit can be read as a single replacement.
 
 ## 0.4.27 - Kani verdicts count Undetermined checks and name the function that recursed
