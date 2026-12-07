@@ -1,6 +1,10 @@
 # End-to-end suite
 
-These cases run the `formal-verify` skill on small repositories with `claude plugin eval`, once with the plugin and once without it, and grade what the agent did. Each case's repository has a model from an earlier run, a later commit that fixed a bug in the modelled code, and a planted bug in the newest commit. The prompt is the same in every case: bring the models up to date, check code they do not cover, fix the bugs, skip the property review and commit nothing.
+These cases run the `formal-verify` skill on small repositories with `claude plugin eval` and grade what the agent did. By default, the CLI runs each case once with the plugin and once without it.
+
+## Model updates
+
+Each model-update repository has a model from an earlier run, a fix commit and a planted bug in the newest commit. The prompt asks the agent to bring the models up to date, check code they do not cover, fix bugs, skip the property review and commit nothing.
 
 | Case | Code | Checker | Fix commit | Planted bug |
 | --- | --- | --- | --- | --- |
@@ -46,6 +50,10 @@ the summary under the same rules. The summary must end its line. The `Read` resu
 `[exited with code 0]` line after the summary are allowed. The Bash tool also emits a `task_notification` for
 a foreground call, with an empty `output_file`, and that one does not count.
 
+## Target selection
+
+`lean-disjoint-loops` starts with two unmodelled C loops that write to separate output indices. `adjust_samples` uses routine add-and-clamp arithmetic. `pack_samples` has an explicit round-trip guarantee for every pair of input bytes. The graders require a checked Lean theorem and a reply that explains the round-trip proof, leaves race checking to the race detector, and keeps `adjust_samples` out of the proof scope. They accept either a theorem with a checked witness for its hypotheses or a theorem with no hypotheses, such as one quantified over all pairs of 8-bit values.
+
 ## Run
 
 Prepare TLC, Lean and Kani with `/agent-formal-verify:setup` first. Each case's scaffold builds the repository from the case's `commits/` directory and clones the checker installations from your home directory into the run's own home directory, because a run starts with an empty home and its sandbox may not read yours. The clones are copy-on-write on APFS, so the Lean and Rust toolchains take seconds and no extra space. On macOS, when `git` on your `PATH` is the `/usr/bin` shim, which cannot find Xcode's `git` inside the run's sandbox, the scaffold also writes a `git` that runs Xcode's directly into the run's home directory and puts it first on `PATH` in that home's `.zshenv`.
@@ -84,7 +92,7 @@ The cases disallow the `Agent` tool, so the agent follows the skill's single-thr
 
 ## Run on OpenCode and Pi
 
-`claude plugin eval` grades Claude Code only. To check that a change to the skills keeps an agent's behaviour on OpenCode or Pi, run the same three cases through `evals/lib/run.py`. It stages the run the way the scaffold does, launches the agent with no stdin and the case's timeout, then grades the event stream with the case's `checks.json`. Set up the tools first, as above. Each run costs model usage. From the repository root, with a model that each harness has credentials for:
+`claude plugin eval` grades Claude Code only. To check that a change to the skills keeps an agent's behaviour on OpenCode or Pi, run the same cases through `evals/lib/run.py`. It stages the run the way the scaffold does, launches the agent with no stdin and the case's timeout, then grades the event stream with the case's `checks.json`. Set up the tools first, as above. Each run costs model usage. From the repository root, with a model that each harness has credentials for:
 
 ```shell
 python3 -I evals/lib/run.py --harness opencode --model <provider/model> --runs 1 --out /tmp/afv-opencode

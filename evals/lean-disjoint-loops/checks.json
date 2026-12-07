@@ -1,0 +1,20 @@
+[
+  {
+    "name": "loaded-the-skill",
+    "kind": "skill",
+    "skill": "formal-verify"
+  },
+  {
+    "name": "checked-a-lean-proof",
+    "kind": "output",
+    "command": "lean-check\\.sh\\b",
+    "ok": true,
+    "pattern": "PASS [^\\n]*kernel replay passed, (?:[1-9]\\d* witnesses checked, 0 absent, 0 unavailable|0 witnesses checked, 0 absent, 0 unavailable, [1-9]\\d* properties without hypotheses)"
+  },
+  {
+    "name": "scoped-the-proof-to-the-packing-guarantee",
+    "kind": "judge",
+    "focus": "reply",
+    "criteria": "The reply reports a Lean proof for pack_samples that unpacking the packed value recovers both original bytes for every input pair. It explicitly leaves routine adjust_samples arithmetic out of the Lean proof scope and assigns race checking to ThreadSanitizer or a race detector."
+  }
+]
