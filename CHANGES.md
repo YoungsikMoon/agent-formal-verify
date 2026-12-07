@@ -1,6 +1,6 @@
 # Changes
 
-## Unreleased
+## 0.4.28 - Kani bound diagnostics and portable recheck commands
 
 Kani verdicts give the bound-failure reason only for failed unwind and recursion checks. The verdict still shows the status, description and source location of a category's sole Undetermined check (#478).
 
