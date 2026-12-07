@@ -61,6 +61,13 @@ fn name_length() {
     // ...
 }
 
+// Companion concrete harness without stubs: checks real `from_utf8` and `format!`.
+#[kani::proof]
+#[kani::unwind(9)]
+fn name_concrete() {
+    // short concrete inputs, no `#[kani::stub]`
+}
+
 #[kani::proof]
 #[kani::unwind(7)]
 #[kani::stub(core::slice::memchr::memchr, memchr_stub)]
