@@ -133,4 +133,4 @@ Write the reply, and any pull request or document, for a reader who knows the co
 3. Read [evidence meanings](references/evidence.md) and state the matching meaning where each kind of evidence first appears.
 4. Give a term of any tool its meaning beside it: an invariant is always true, a liveness property says something eventually happens, fairness assumes a thread that can run does run, an axiom is taken without proof, and `sorry` marks an unfinished proof.
 5. Say what a pass leaves open: the sizes TLC checked, the code constraints the model omits, each theorem's hypotheses and integer widths, and the properties that could not be expressed.
-6. End with the commands to recheck and their SUMMARY and PASS lines.
+6. End with the commands to recheck. Use `<skill-dir>` for the formal-verify installation directory in those commands. Include the verdict and any SUMMARY line the checker printed. For UNAVAILABLE, give the printed remedy.
