@@ -1,6 +1,6 @@
 # Kani solver limits
 
-What to change when a Kani harness times out or ends with only Undetermined checks. The [Rust brief](rust-brief.md) gives the rules around it, and the checker's `most unwound:` line names the functions whose loops made the formula large.
+What to change when a Kani harness times out or ends with only Undetermined checks. The [Rust brief](rust-brief.md) gives the rules around it. The checker's `most unwound:` line ranks functions by how many loop iterations CBMC unrolled. Trace a listed function back to the call that reaches it before choosing what to stub.
 
 ## Code that stops the solver
 
@@ -13,9 +13,13 @@ CBMC builds a loop into the formula whenever a branch that depends on a symbolic
 - Heap copies of a symbolic length, such as `to_vec`.
 - Division of 128-bit values by a symbolic divisor, such as `div_ceil`.
 
+Formatting can show up in `most unwound:` as `memchr_naive` or `do_count_chars`. In MaurUppi's writer harness, stubbing `memchr` still hit the five-minute timeout. Stubbing `std::fmt::format` let the harness pass in 28 seconds. [Downstream Kani results](https://github.com/michael-denyer/agent-formal-verify/pull/452#issuecomment-7471591935)
+
 ## Stubs
 
 A stub of a standard-library function is an accepted assumption. Name it in the harness header with the property it leaves to the standard library, for example "assumes `String::from_utf8` accepts these bytes; UTF-8 validation is left to the standard library". Keep one harness that calls the real function on a short concrete input, so the branch the stub removes is still checked.
+
+When a stub's loop shows up under the replaced function's name, the `crate code` label comes from the stub's source path.
 
 A stub never calls the function it replaces. Kani replaces that call too, so the stub calls itself until the unwind bound, the harness fails a `recursion` check, and the other checks end Undetermined. The verdict names the replaced function at the stub's own call, as in `recursion unwinding assertion in <alloc::string::String>::from_utf8 at src/lib.rs:11:13`.
 
