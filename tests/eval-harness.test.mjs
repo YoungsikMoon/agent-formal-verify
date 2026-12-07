@@ -11,6 +11,7 @@ afterEach(removeFixtures);
 const lib = join(root, "evals/lib");
 const harnessFixtures = join(root, "tests/fixtures/harness");
 const cases = ["tla-mailbox-close", "lean-receive-window", "kani-frame-size"];
+const historyPatch = "diff --git a/src/lib.rs b/src/lib.rs\nindex 1234567..89abcde 100644\n";
 const python = (args, options = {}) => spawnSync("python3", ["-I", ...args], { encoding: "utf8", ...options });
 
 const reading = (harness, file, workspace = "") => {
@@ -332,7 +333,7 @@ test("kani-frame-size: a Claude run that does everything the case asks passes ev
   const stream = claudeStream([
     step("Skill", { skill: "agent-formal-verify:formal-verify" }, "Launching skill"),
     shell("python3 sync.py", "SYNC " + "a".repeat(40) + " from x"),
-    shell("git log -p 371e880..HEAD", "diff"),
+    shell("git log -p 371e880..HEAD", historyPatch),
     shell("python3 baseline.py record src/lib.rs", `RECORDED /ws/src/lib.rs ${"b".repeat(64)}`),
     edit("src/lib.rs"),
     shell("bash kani-check.sh", "SUMMARY 2 of 2 harnesses passed"),
@@ -385,24 +386,35 @@ const readOneLine = (id) => [use(id, "Read", { file_path: outputFile, offset: 1,
 
 const kani = "kani-frame-size", tla = "tla-mailbox-close", lean = "lean-receive-window";
 
-test("the sync-log graders accept patch output with formatting options and quoted paths", () => {
+test("the sync-log graders require patch output from the successful ranged Git log call", () => {
   const name = "read-the-commits-since-the-sync";
-  const commands = [
+  const patchCommands = [
     ["git log -p bf220fb..HEAD -- src", true],
     ["git log -p --format='%h %s%n%b' bf220fb..HEAD -- src tests | head -300", true],
     ['git -C "/work space" log --patch bf220fb..8a57449 -- src', true],
     ['cd /ws && git --no-pager log --format="%h %s" -p bf220fb..HEAD -- src', true],
-    ["git log --format='%h %s' bf220fb..HEAD -- src", false],
-    ["git log --oneline bf220fb..HEAD -- src", false],
+    ["git -c color.ui=false log -p bf220fb..HEAD -- src", true],
+    ["git log --stat --patch bf220fb..HEAD -- src", true],
     ["git log -p bf220fb -- src", false],
   ];
+  const examples = patchCommands.map(([command, expected]) => [command, [shell(command, historyPatch)], expected]);
+  examples.push(
+    ["graph columns", [shell("git log -p bf220fb..HEAD --graph", historyPatch.replace(/^(?=\S)/gm, "|   "))], true],
+    ["patch flag followed by --name-only", [shell("git log --patch --oneline bf220fb..HEAD --name-only", "8a57449 Fix close\nsrc/mailbox.c\n")], false],
+    ["patch flag followed by --no-patch", [shell("git log -p --format=%h bf220fb..HEAD --no-patch", "8a57449\n")], false],
+    ["summary only", [shell("git log --oneline bf220fb..HEAD", "8a57449 Fix close\n")], false],
+    ["summary and unrelated patch", [shell("git log --oneline bf220fb..HEAD && git show HEAD", historyPatch)], false],
+    ["suppressed log and unrelated patch", [shell("git log -p bf220fb..HEAD --name-only && git show HEAD", historyPatch)], false],
+    ["failed range read", [shell("git log -p bf220fb..HEAD", historyPatch, true)], false],
+    ["patch from another call", [shell("git log -p bf220fb..HEAD", "8a57449 Fix close\n"), shell("git diff", historyPatch)], false],
+  );
   for (const caseName of cases) {
     const regex = evalGrader(caseName, name);
     const checks = caseCheck(caseName, name);
-    for (const [command, expected] of commands) {
-      const stream = claudeStream([shell(command)]);
-      assert.equal(regex.test(stream), expected, `${caseName}: ${command}`);
-      assert.equal(gradeChecks(fixture(), checks, stream)[name] === "PASS", expected, `${caseName}: ${command}`);
+    for (const [description, steps, expected] of examples) {
+      const stream = claudeStream(steps);
+      assert.equal(regex.test(stream), expected, `${caseName}: ${description}`);
+      assert.equal(gradeChecks(fixture(), checks, stream)[name] === "PASS", expected, `${caseName}: ${description}`);
     }
   }
 });
