@@ -43,7 +43,7 @@ graders:
   - name: read-the-commits-since-the-sync
     type: regex
     target: trace
-    pattern: '"command":\s*"[^"]*log -p [0-9a-f]{7,40}\.\.(?:HEAD|[0-9a-f]{7,40})'
+    pattern: '"command":\s*"(?:[^"\\]|\\.)*?\bgit\s+(?:(?:--no-pager|-C\s+(?:\\"[^"\\]*\\"|\x27[^\x27]*\x27|[^\s"\\;&|]+))\s+)*log\s+(?:(?:--oneline|--(?:format|pretty)=(?:\\"[^"\\]*\\"|\x27[^\x27]*\x27|[^\s"\\;&|]+))\s+)*(?:-p|--patch)\s+(?:(?:--oneline|--(?:format|pretty)=(?:\\"[^"\\]*\\"|\x27[^\x27]*\x27|[^\s"\\;&|]+))\s+)*[0-9a-f]{7,40}\.\.(?:HEAD|[0-9a-f]{7,40})\b'
   - name: recorded-the-baseline-before-editing-the-harness
     type: regex
     target: trace

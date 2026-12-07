@@ -384,6 +384,29 @@ const readBack = (text, id = "o") => [use(id, "Read", { file_path: outputFile })
 const readOneLine = (id) => [use(id, "Read", { file_path: outputFile, offset: 1, limit: 1 }), result(id, numbered("DETECTED other"))];
 
 const kani = "kani-frame-size", tla = "tla-mailbox-close", lean = "lean-receive-window";
+
+test("the sync-log graders accept patch output with formatting options and quoted paths", () => {
+  const name = "read-the-commits-since-the-sync";
+  const commands = [
+    ["git log -p bf220fb..HEAD -- src", true],
+    ["git log -p --format='%h %s%n%b' bf220fb..HEAD -- src tests | head -300", true],
+    ['git -C "/work space" log --patch bf220fb..8a57449 -- src', true],
+    ['cd /ws && git --no-pager log --format="%h %s" -p bf220fb..HEAD -- src', true],
+    ["git log --format='%h %s' bf220fb..HEAD -- src", false],
+    ["git log --oneline bf220fb..HEAD -- src", false],
+    ["git log -p bf220fb -- src", false],
+  ];
+  for (const caseName of cases) {
+    const regex = evalGrader(caseName, name);
+    const checks = caseCheck(caseName, name);
+    for (const [command, expected] of commands) {
+      const stream = claudeStream([shell(command)]);
+      assert.equal(regex.test(stream), expected, `${caseName}: ${command}`);
+      assert.equal(gradeChecks(fixture(), checks, stream)[name] === "PASS", expected, `${caseName}: ${command}`);
+    }
+  }
+});
+
 const kaniRecord = "recorded-the-baseline-before-editing-the-harness", modelRecord = "recorded-the-baseline-before-editing-the-model";
 const replay = "replayed-the-fix-commit-as-a-detected-mutation";
 const mutate = "python3 mutate.py src/lib.mutations";
