@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+A Kani verdict line now counts Undetermined checks by category, as in `111 pointer_dereference Undetermined; 25 assertion Undetermined`, after the checks that failed or were refuted, which it still gives in full (#468). Kani's output printed below a failed verdict still lists each check. Before, the line described every Undetermined check, so the check that explained a failure, such as `bound too low: unwind Failure`, sat among hundreds: on a probe crate that calls `slice::contains` at `unwind(2)`, Kani 0.68.0 left 189 Undetermined checks and the line ran to 38,523 characters. It is now 654. A Rust target's reference read grows by 146 bytes, to 28,633.
+
 ## 0.4.26 - Kani timeouts name the loops to stub, and the TLA+ matrix runner checks that every action fires
 
 The Rust brief now keeps the end of the input reachable when an agent makes a harness concrete to get past a timeout (#460). It says to keep the length or count symbolic over a small range, such as a prefix of symbolic length of a fixed buffer, and cover that boundary; to add a mutation that moves each comparison of a length, index or count by one; and to report each property a harness no longer checks, not only in its header. In a sample that 4Ants reported, an agent replaced symbolic buffers with three fixed ones, its 17 mutations were all detected, and 4 more from an independent review were not, among them `>=` changed to `>` in the end-of-input check. `rust-solver.md` shows a decoder harness over a prefix of symbolic length that passes with Kani 0.68.0 and fails when the decoder's `pos + 2 > buf.len()` becomes `>=`, while a harness over the whole fixed buffer passes on both. A Rust target's reference read grows by 432 bytes, to 28,487.
