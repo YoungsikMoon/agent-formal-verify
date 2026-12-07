@@ -758,13 +758,21 @@ test("Kani names the function of a failed recursion check, not the unwound loops
 });
 
 // Kani stops at the first failed recursion and leaves the others Undetermined, which may have ended in time.
-test("Kani names no function for an Undetermined recursion check", () => {
+test("Kani gives failure reasons only for failed bound checks", () => {
   const { dir, name, report } = kaniFixture("recursion");
   const checks = report.verification_results.results[0].checks;
-  checks.push({ ...checks[0], id: 2, status: "Undetermined", function: "<Node as Walk>::walk" });
+  checks.push(
+    { ...checks[0], id: 2, status: "Undetermined", function: "<Node as Walk>::walk" },
+    { ...checks[0], id: 3, status: "Undetermined", category: "unwind", description: "unwinding assertion loop 0",
+      location: { file: "src/lib.rs", line: 49, column: 9 } },
+  );
   writeJson(join(dir, "report.json"), report);
-  const verdict = runKani(dir, "kani-check.sh", [dir]).stdout.split("\n").find((line) => line.startsWith(`FAIL ${name}`));
-  includes(verdict, "in <alloc::string::String>::from_utf8 at");
+  const result = runKani(dir, "kani-check.sh", [dir]);
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  const verdict = result.stdout.split("\n").find((line) => line.startsWith(`FAIL ${name}`));
+  includes(verdict, `${recursionReason} in <alloc::string::String>::from_utf8 at src/lib.rs:11:13`);
+  includes(verdict, "; recursion Undetermined: recursion unwinding assertion at src/lib.rs:11:13");
+  includes(verdict, "; unwind Undetermined: unwinding assertion loop 0 at src/lib.rs:49:9");
   excludes(verdict, "Walk");
 });
 
