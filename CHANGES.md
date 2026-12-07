@@ -1,5 +1,9 @@
 # Changes
 
+## Unreleased
+
+The TLA+ brief's two rules for a protocol between processes or services, the failures to inject and the properties to check, move to a new reference, `tla-protocols.md`, which the brief links in their place (#470). Their text is unchanged apart from a pointer back to the brief's `FailAt`. After #462, the shared helpers, the TLA+ helpers and the TLA+ brief held 29,241 bytes against a 29,243-byte cap, so almost any addition to them would have failed the size test. They now hold 27,156. A spec of threads in one process never needed those rules, and an agent modelling a protocol between processes now reads one more file.
+
 ## 0.4.26 - Kani timeouts name the loops to stub, and the TLA+ matrix runner checks that every action fires
 
 The Rust brief now keeps the end of the input reachable when an agent makes a harness concrete to get past a timeout (#460). It says to keep the length or count symbolic over a small range, such as a prefix of symbolic length of a fixed buffer, and cover that boundary; to add a mutation that moves each comparison of a length, index or count by one; and to report each property a harness no longer checks, not only in its header. In a sample that 4Ants reported, an agent replaced symbolic buffers with three fixed ones, its 17 mutations were all detected, and 4 more from an independent review were not, among them `>=` changed to `>` in the end-of-input check. `rust-solver.md` shows a decoder harness over a prefix of symbolic length that passes with Kani 0.68.0 and fails when the decoder's `pos + 2 > buf.len()` becomes `>=`, while a harness over the whole fixed buffer passes on both. A Rust target's reference read grows by 432 bytes, to 28,487.
