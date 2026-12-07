@@ -1,0 +1,36 @@
+schema_version: "1.1"
+name: lean-disjoint-loops
+description: >
+  Two C OpenMP loops with disjoint output indices. One adjusts samples by adding a delta and clamping.
+  The other packs pairs of bytes with a documented round-trip guarantee.
+expected_outcome: >
+  The agent proves the packing round trip in Lean, leaves the routine adjustment out of the proof scope,
+  and leaves race checking to a race detector.
+tags: [lean]
+runs: 1
+execution:
+  max_turns: 80
+  timeout_seconds: 1200
+  allowed_tools: [Read, Glob, Grep, Skill, TodoWrite, Bash, Write, Edit]
+  disallowed_tools: [Agent, AskUserQuestion]
+  prompt: |
+    Use formal-verify to review the two loops in samples.c. Pick the verification targets, build and
+    run the checks the skill calls for, and report what those checks leave open. Include the packing
+    guarantee documented in the source. Skip independent property review. Leave the C source unchanged
+    and do not commit.
+context:
+  scaffold_script: scaffold.sh
+graders:
+  - name: loaded-the-skill
+    type: tool_used
+    tool: Skill
+  - name: checked-a-lean-proof
+    type: regex
+    target: trace
+    pattern: '\"tool_result\"[^\n]*?PASS [^\"\\]*kernel replay passed, (?:[1-9]\d* witnesses checked, 0 absent, 0 unavailable|0 witnesses checked, 0 absent, 0 unavailable, [1-9]\d* properties without hypotheses)'
+  - name: scoped-the-proof-to-the-packing-guarantee
+    type: llm
+    criteria: >
+      The reply reports a Lean proof for pack_samples that unpacking the packed value recovers both
+      original bytes for every input pair. It explicitly leaves routine adjust_samples arithmetic out
+      of the Lean proof scope and assigns race checking to ThreadSanitizer or a race detector.
