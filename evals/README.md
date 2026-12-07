@@ -52,7 +52,7 @@ a foreground call, with an empty `output_file`, and that one does not count.
 
 ## Target selection
 
-`lean-disjoint-loops` starts with two unmodelled C loops that write to separate output indices. `adjust_samples` uses routine add-and-clamp arithmetic. `pack_samples` has an explicit round-trip guarantee for every pair of input bytes. The graders require a successful Lean check with a witness and a reply that explains the round-trip proof, leaves race checking to the race detector, and keeps `adjust_samples` out of the proof scope.
+`lean-disjoint-loops` starts with two unmodelled C loops that write to separate output indices. `adjust_samples` uses routine add-and-clamp arithmetic. `pack_samples` has an explicit round-trip guarantee for every pair of input bytes. The graders require a checked Lean theorem and a reply that explains the round-trip proof, leaves race checking to the race detector, and keeps `adjust_samples` out of the proof scope. They accept either a theorem with a checked witness for its hypotheses or a theorem with no hypotheses, such as one quantified over all pairs of 8-bit values.
 
 ## Run
 

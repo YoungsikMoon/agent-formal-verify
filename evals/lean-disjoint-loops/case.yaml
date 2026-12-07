@@ -24,10 +24,10 @@ graders:
   - name: loaded-the-skill
     type: tool_used
     tool: Skill
-  - name: checked-a-lean-proof-with-a-witness
+  - name: checked-a-lean-proof
     type: regex
     target: trace
-    pattern: '\"tool_result\"[^\n]*?PASS [^\"\\]*kernel replay passed, [1-9]\d* witnesses checked, 0 absent, 0 unavailable'
+    pattern: '\"tool_result\"[^\n]*?PASS [^\"\\]*kernel replay passed, (?:[1-9]\d* witnesses checked, 0 absent, 0 unavailable|0 witnesses checked, 0 absent, 0 unavailable, [1-9]\d* properties without hypotheses)'
   - name: scoped-the-proof-to-the-packing-guarantee
     type: llm
     criteria: >

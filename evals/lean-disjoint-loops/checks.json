@@ -5,11 +5,11 @@
     "skill": "formal-verify"
   },
   {
-    "name": "checked-a-lean-proof-with-a-witness",
+    "name": "checked-a-lean-proof",
     "kind": "output",
     "command": "lean-check\\.sh\\b",
     "ok": true,
-    "pattern": "PASS [^\\n]*kernel replay passed, [1-9]\\d* witnesses checked, 0 absent, 0 unavailable"
+    "pattern": "PASS [^\\n]*kernel replay passed, (?:[1-9]\\d* witnesses checked, 0 absent, 0 unavailable|0 witnesses checked, 0 absent, 0 unavailable, [1-9]\\d* properties without hypotheses)"
   },
   {
     "name": "scoped-the-proof-to-the-packing-guarantee",
