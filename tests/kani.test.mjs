@@ -148,11 +148,12 @@ for (const outcome of ["success", "failure", "unwind", "recursion", "unsat", "un
 }
 
 // A harness that stops early leaves hundreds of Undetermined checks, which would bury the one that explains it (#468).
-// A category's only Undetermined check keeps its location.
+// A category's only Undetermined check keeps its location. Kani lists Undetermined checks before the failed one.
 test("Kani counts Undetermined checks by category after the checks that failed", () => {
   const { dir, name, report } = kaniFixture("unwind");
   const checks = report.verification_results.results[0].checks;
-  checks.push(...[2, 3, 4].map((id) => ({ ...checks[1], id, category: "pointer_dereference",
+  checks.reverse();
+  checks.push(...[2, 3, 4].map((id) => ({ ...checks[0], id, category: "pointer_dereference",
     description: "dereference failure: pointer NULL" })));
   writeJson(join(dir, "report.json"), report);
   const result = runKani(dir, "kani-check.sh", [dir]);
