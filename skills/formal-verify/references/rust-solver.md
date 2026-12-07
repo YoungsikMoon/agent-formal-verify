@@ -17,7 +17,7 @@ Formatting can show up in `most unwound:` as `memchr_naive` or `do_count_chars`.
 
 ## Stubs
 
-A stub of a standard-library function is an accepted assumption. Name it in the harness header with the property it leaves to the standard library, for example "assumes `String::from_utf8` accepts these bytes; UTF-8 validation is left to the standard library". Keep one harness that calls the real function on a short concrete input, so the branch the stub removes is still checked.
+A stub of a standard-library function is an accepted assumption. Name it in the harness header with the property it leaves to the standard library, for example "assumes `String::from_utf8` accepts these bytes; UTF-8 validation is left to the standard library". For every stub that avoids a timeout or unwinding failure (not an unsupported construct such as `RandomState::new`), keep one unstubbed harness that calls the real function on a short concrete input, so the real standard-library path and any branch the stub removes are still checked.
 
 When a stub's loop shows up under the replaced function's name, the `crate code` label comes from the stub's source path.
 
