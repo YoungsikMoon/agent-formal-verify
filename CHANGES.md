@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Kani verdicts give the bound-failure reason only for failed unwind and recursion checks. An Undetermined check still shows its status, description and source location when it is the only one in its category (#478).
+
 The Reply section of `SKILL.md` uses `<skill-dir>` for the installed skill directory in recheck commands for replies, pull requests and documents. It includes the verdict the checker printed, including a failed or unavailable check.
 
 The property review brief (`references/review-brief.md`) explains how to write a mutation the runner can apply. A TLA+ mutation names a check that runs for that spec, using `detects reach:<Operator>` for a reach check. An unchecked property goes in the open findings. A Kani mutation names an existing fully qualified harness, and a Lean mutation omits `detects`. Show one consecutive block of original lines before its replacements so the edit can be read as a single replacement.

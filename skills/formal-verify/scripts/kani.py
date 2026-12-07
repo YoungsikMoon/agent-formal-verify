@@ -372,12 +372,13 @@ def classify(check):
 
 
 def describe(check):
+    category, status = check["category"], check["status"]
     location = check["location"]
-    reason = f"{BOUNDS[check['category']]}: " if check["category"] in BOUNDS else ""
+    reason = f"{BOUNDS[category]}: " if category in BOUNDS and status == "Failure" else ""
     # Kani names the function whose recursion reached the bound, and a stub by the function it replaces. CBMC's
     # `Unwinding recursion` lines count calls, not depth, and list recursions that ended in time too.
-    function = f" in {check['function']}" if check["category"] == "recursion" and check["status"] == "Failure" else ""
-    return (f"{reason}{check['category']} {check['status']}: {check['description']}{function} at "
+    function = f" in {check['function']}" if category == "recursion" and status == "Failure" else ""
+    return (f"{reason}{category} {status}: {check['description']}{function} at "
             f"{location['file']}:{location['line']}:{location['column']}")
 
 
