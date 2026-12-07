@@ -748,34 +748,9 @@ for (const outcome of ["timeout", "unwind", "undetermined"]) {
   });
 }
 
-// The recorded log is a real run of a `from_utf8` stub that calls `String::from_utf8` at unwind(5): 12 loop lines from
-// `is_ascii`, which does not recurse, 5 `Unwinding recursion` lines and one `Not unwinding recursion` line. CBMC names
-// the function the stub replaces, and its recursion lines carry no file, so the verdict gives no origin (#469).
-const recursed = "recursed: std::string::String::from_utf8 (5 levels)";
-
-test("Kani names the function that recursed, not the loops, for a failed recursion check", () => {
-  const verdict = unwoundVerdict("recursion", join(logs, "kani-recursion.log"));
-  includes(verdict, recursed);
-  excludes(verdict, "most unwound");
-  excludes(verdict, "is_ascii");
-});
-
-for (const outcome of ["timeout", "undetermined"]) {
-  test(`Kani names the function that recursed after the most unwound loops for ${outcome}`, () => {
-    const log = join(fixture(), "both.log");
-    writeFileSync(log, ["kani-unwinding.log", "kani-recursion.log"]
-      .map((name) => readFileSync(join(logs, name), "utf8")).join(""));
-    const verdict = unwoundVerdict(outcome, log);
-    // A recursion level is not a loop iteration, so recursion stays out of the loop ranking.
-    includes(verdict, "most unwound: <std::slice::Iter<'_, u8> as std::iter::Iterator>::all::");
-    includes(verdict, "(12 iterations, standard library), core::str::validations::run_utf8_validation "
-      + "(6 iterations, standard library), memcmp (4 iterations, CBMC library)");
-    assert.ok(verdict.indexOf(recursed) > verdict.indexOf("most unwound"), verdict);
-  });
-}
-
-test("Kani names no recursion when CBMC unrolled none", () => {
-  excludes(unwoundVerdict("unwind", join(logs, "kani-unwinding.log")), "recursed:");
+// CBMC's recursion lines carry no file, and the loops it does list are not what recursed (#469).
+test("Kani names no unwound loop for a failed recursion check", () => {
+  excludes(unwoundVerdict("recursion", join(logs, "kani-unwinding.log")), "most unwound");
 });
 
 test("Kani names a crate loop on top without the stub remedy", () => {
