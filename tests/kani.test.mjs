@@ -748,9 +748,24 @@ for (const outcome of ["timeout", "unwind", "undetermined"]) {
   });
 }
 
-// CBMC's recursion lines carry no file, and the loops it does list are not what recursed (#469).
-test("Kani names no unwound loop for a failed recursion check", () => {
-  excludes(unwoundVerdict("recursion", join(logs, "kani-unwinding.log")), "most unwound");
+// The loops CBMC unrolled beside a recursion are not what recursed. The failed recursion check names the function,
+// and a stub by the function it replaces, as Kani 0.68.0 exported for a `from_utf8` stub that calls
+// `String::from_utf8` (#469).
+test("Kani names the function of a failed recursion check, not the unwound loops", () => {
+  const verdict = unwoundVerdict("recursion", join(logs, "kani-unwinding.log"));
+  includes(verdict, "recursion unwinding assertion in <alloc::string::String>::from_utf8 at src/lib.rs:11:13");
+  excludes(verdict, "most unwound");
+});
+
+// Kani stops at the first failed recursion and leaves the others Undetermined, which may have ended in time.
+test("Kani names no function for an Undetermined recursion check", () => {
+  const { dir, name, report } = kaniFixture("recursion");
+  const checks = report.verification_results.results[0].checks;
+  checks.push({ ...checks[0], id: 2, status: "Undetermined", function: "<Node as Walk>::walk" });
+  writeJson(join(dir, "report.json"), report);
+  const verdict = runKani(dir, "kani-check.sh", [dir]).stdout.split("\n").find((line) => line.startsWith(`FAIL ${name}`));
+  includes(verdict, "in <alloc::string::String>::from_utf8 at");
+  excludes(verdict, "Walk");
 });
 
 test("Kani names a crate loop on top without the stub remedy", () => {
